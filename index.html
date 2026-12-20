@@ -71,6 +71,7 @@ input[type=number],input[type=text],select{width:100%;min-height:48px;border:1px
 .rec[open] summary::after{content:'\2212'}
 .rec h4{font-family:Gloock,Georgia,serif;font-weight:400;font-size:18px;margin:14px 0 6px}
 .rec ul,.rec ol{margin:0;padding-inline-start:20px}.rec li{margin-bottom:6px}
+.reg{border:1px solid var(--line);background:var(--card);color:var(--soft);border-radius:999px;padding:2px 10px;min-height:32px;font-size:13px;margin-right:4px;white-space:nowrap}.reg.on{background:var(--accent);border-color:var(--accent);color:#fff}
 .x{border:0;background:none;color:var(--soft);min-width:44px;min-height:44px;font-size:20px}
 .bar{height:14px;background:var(--chip);border-radius:99px;overflow:hidden;margin:8px 0}
 .bar i{display:block;height:100%;background:var(--go)}
@@ -150,6 +151,7 @@ nav button[aria-current=page]{color:var(--accent)}
       <input type="number" id="addPrice" placeholder="$" step="0.01" min="0" style="width:90px" aria-label="Price">
       <button class="btn" type="submit">Add</button>
     </form>
+    <label class="item" style="border:0;padding:6px 0 0"><input type="checkbox" id="addReg"><span class="grow">Buy every week (stays on the list when you start a new week)</span></label>
   </div>
   <div class="row">
     <button class="btn ghost grow" id="copyList">Print or save list</button>
@@ -463,7 +465,7 @@ function renderList(){
   if(miss.length)html+=`<div class="card note">Waiting on recipe amounts for: ${[...new Set(miss.map(m=>m.n))].map(esc).join(', ')}</div>`;
   SECS.forEach(sec=>{const its=items.filter(x=>x.sec===sec);if(!its.length)return;
     html+=`<div class="sec"><h3>${sec}</h3>${its.map(x=>{const id='i_'+x.n+'|'+x.u;return `<${editP?'div':'label'} class="item ${S.checked[id]?'done':''}"><input type="checkbox" aria-label="${esc(x.n)}" data-chk="${esc(id)}" ${S.checked[id]?'checked':''}><span class="grow"><span class="nm">${esc(x.n)}</span> <span class="q">${x.q?x.q+' '+esc(x.u):esc(x.u)}</span></span>${editP&&x.q?`<input type="number" class="pin" data-price="${esc(x.key)}" value="${price(x.key)??''}" placeholder="$" min="0" step="0.01" inputmode="decimal" aria-label="Price per ${esc(x.u||'item')} for ${esc(x.n)}">`:`<span class="q">${x.cost!=null?money(x.cost):''}</span>`}</${editP?'div':'label'}>`}).join('')}</div>`});
-  if(S.extra.length)html+=`<div class="sec"><h3>Snacks, lunches and extras</h3>${S.extra.map((x,i)=>{const id='e_'+i+'_'+x.n;return `<div class="item ${S.checked[id]?'done':''}"><input type="checkbox" aria-label="${esc(x.n)}" data-chk="${esc(id)}" ${S.checked[id]?'checked':''}><span class="nm grow">${esc(x.n)}</span><span class="q">${x.p?money(+x.p):''}</span><button class="x" data-delx="${i}" aria-label="Remove ${esc(x.n)}">&times;</button></div>`}).join('')}</div>`;
+  if(S.extra.length)html+=`<div class="sec"><h3>Snacks, lunches and extras</h3><p class="sub" style="margin:0 0 6px">Tap This week or Every week to switch. Every week items stay when you start a new week.</p>${S.extra.map((x,i)=>{const id='e_'+i+'_'+x.n;return `<div class="item ${S.checked[id]?'done':''}"><input type="checkbox" aria-label="${esc(x.n)}" data-chk="${esc(id)}" ${S.checked[id]?'checked':''}><span class="nm grow">${esc(x.n)}</span><span class="q">${x.p?money(+x.p):''}</span><button class="reg ${x.r?'on':''}" data-regx="${i}" aria-pressed="${x.r?'true':'false'}">${x.r?'Every week':'This week'}</button><button class="x" data-delx="${i}" aria-label="Remove ${esc(x.n)}">&times;</button></div>`}).join('')}</div>`;
   if(!items.length&&!S.extra.length&&!miss.length)html+='<div class="card">Plan your dinners and your list shows up here.</div>';
   $('listOut').innerHTML=html;
   const b=+S.weekBudget||0;
@@ -546,7 +548,7 @@ $('pvClose').addEventListener('click',()=>$('pv').classList.remove('on'));
 $('pvPrint').addEventListener('click',()=>{try{window.print()}catch(e){toast('Printing is not available here. Take a screenshot instead.')}});
 $('copyWeek').addEventListener('click',()=>{const bf=S.bf.map(meal).filter(Boolean);openPV(`<div class="pcard"><h2>What's for dinner</h2>${DAYS.map((d,i)=>`<div class="pd"><b>${d}</b><span>${S.week[i]?esc(meal(S.week[i]).n):''}</span></div>`).join('')}${bf.length?`<h3>Breakfasts this week</h3>${bf.map(b=>`<div class="pl">${esc(b.n)}</div>`).join('')}`:''}</div>`)});
 let undo=null;
-$('clearWeek').addEventListener('click',()=>{undo={week:[...S.week],bf:[...S.bf],checked:{...S.checked}};S.week=Array(7).fill(null);S.bf=[];S.checked={};save();all();
+$('clearWeek').addEventListener('click',()=>{undo={week:[...S.week],bf:[...S.bf],checked:{...S.checked},extra:[...S.extra]};S.week=Array(7).fill(null);S.bf=[];S.checked={};S.extra=S.extra.filter(x=>x.r);save();all();
   const t=$('toast');t.innerHTML='Week cleared. <button id="undoBtn" style="background:none;border:0;color:inherit;text-decoration:underline;min-height:32px">Undo</button>';t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',5000);
   $('undoBtn').onclick=()=>{Object.assign(S,undo);save();all();t.style.display='none'}});
 
@@ -556,8 +558,8 @@ $('editP').addEventListener('click',()=>{editP=!editP;renderList()});
 $('listOut').addEventListener('input',e=>{const k=e.target.dataset.price;if(!k)return;const v=parseFloat(e.target.value);if(isNaN(v))delete S.prices[k];else S.prices[k]=v;save();const t=totals();$('lTotal').textContent=money(t.est);renderHeader()});
 $('listOut').addEventListener('change',e=>{if(e.target.dataset.price)renderList()});
 $('listOut').addEventListener('change',e=>{const id=e.target.dataset.chk;if(!id)return;S.checked[id]=e.target.checked;save();renderList()});
-$('listOut').addEventListener('click',e=>{const b=e.target.closest('[data-delx]');if(!b)return;S.extra.splice(+b.dataset.delx,1);save();all()});
-$('addForm').addEventListener('submit',e=>{e.preventDefault();const n=$('addName').value.trim();if(!n)return;S.extra.push({n,p:$('addPrice').value});$('addName').value='';$('addPrice').value='';save();all()});
+$('listOut').addEventListener('click',e=>{const r=e.target.closest('[data-regx]');if(r){const x=S.extra[+r.dataset.regx];x.r=!x.r;save();all();return}const b=e.target.closest('[data-delx]');if(!b)return;S.extra.splice(+b.dataset.delx,1);save();all()});
+$('addForm').addEventListener('submit',e=>{e.preventDefault();const n=$('addName').value.trim();if(!n)return;S.extra.push({n,p:$('addPrice').value,r:$('addReg').checked});$('addName').value='';$('addPrice').value='';$('addReg').checked=false;save();all()});
 $('copyList').addEventListener('click',()=>{const {items,est}=totals();const ex=S.extra.map(x=>({n:x.n,sec:'Snacks, lunches and extras',q:0,u:''}));openPV(`<div class="pcard"><h2>Grocery list</h2><div style="font-size:15px;color:#6c7568">Estimated ${money(est)}${+S.weekBudget?' of a '+money(+S.weekBudget)+' budget':''}</div>${[...SECS,'Snacks, lunches and extras'].map(sec=>{const its=[...items,...ex].filter(x=>x.sec===sec);return its.length?`<h3>${sec}</h3>${its.map(x=>`<div class="pl"><i></i><span>${esc(x.n)}${x.q?` <span style="color:#6c7568">${x.q} ${esc(x.u)}</span>`:(x.u?` <span style="color:#6c7568">${esc(x.u)}</span>`:'')}</span></div>`).join('')}`:''}).join('')}</div>`)});
 $('uncheck').addEventListener('click',()=>{S.checked={};save();renderList()});
 
