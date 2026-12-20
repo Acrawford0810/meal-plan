@@ -120,7 +120,7 @@ nav button[aria-current=page]{color:var(--accent)}
   </div>
   <div id="days"></div>
   <h3 style="margin:20px 0 8px">Breakfasts this week</h3>
-  <p class="sub">Make-ahead, so mornings are grab and go.</p>
+  <p class="sub">Pick one or two to prep this week. The freezer ones keep for weeks, so you rotate, not make them all.</p>
   <div id="bfast"></div>
   <button class="btn ghost wide" id="clearWeek" style="margin-top:14px">Start a new week</button>
 </section>
@@ -451,6 +451,9 @@ function renderPrep(){
   if(planned.some(m=>m.rice))extras.push('Pre-make the rice so it is ready for the week.');
   if(S.bf.includes('burritos'))extras.push('Make and freeze the breakfast burritos.');
   if(S.bf.includes('oats'))extras.push('Set up the overnight oats.');
+  if(S.bf.includes('bsand'))extras.push('Make and freeze the breakfast sandwiches.');
+  if(S.bf.includes('waffles'))extras.push('Make and freeze the protein waffles.');
+  if(S.bf.includes('scramble'))extras.push('Put together the egg casserole the night before.');
   $('prepOut').innerHTML=groups+(extras.length?`<div class="card"><h3 style="font-size:20px">Also on prep day</h3><ul class="prep">${extras.map(x=>`<li>${x}</li>`).join('')}</ul></div>`:'');
 }
 function renderList(){
