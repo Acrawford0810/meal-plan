@@ -211,6 +211,11 @@ nav button[aria-current=page]{color:var(--accent)}
   <p class="sub">Add your kids, then hand out dinner jobs when you tap a day. Delegating is how dinner gets done without you doing it all.</p>
   <div id="kidsOut"></div>
   <form id="kidForm" class="row" style="margin-bottom:16px"><input type="text" id="kidName" placeholder="Name" class="grow" aria-label="Kid's name" style="margin:0"><button class="btn" type="submit">Add</button></form>
+  <h3 style="margin:20px 0 6px">Back up your plan</h3>
+  <p class="sub">Your plan, prices and past weeks live on this phone. Save a backup now and then, and you can bring it all back on any phone.</p>
+  <div class="row" style="margin-bottom:6px"><button class="btn grow" id="bkSave">Back up</button><label class="btn ghost grow" style="display:inline-flex;align-items:center;justify-content:center;cursor:pointer">Restore<input type="file" id="bkFile" accept=".json,application/json" style="position:absolute;width:1px;height:1px;opacity:0"></label></div>
+  <p id="bkLast" style="font-size:14px;color:var(--soft);margin:0 0 6px"></p>
+  <div id="bkAsk"></div>
   <div class="card"><b id="scaleLine"></b><div style="font-size:14px;color:var(--soft)">Each recipe scales from what it serves as written to your family's size, so your list is always the right amount.</div></div>
 </section>
 </main>
@@ -536,7 +541,7 @@ function renderSpent(){const L=S.spent.map((x,i)=>[x,i]).reverse().slice(0,26),g
     ${dn?`<h4>Dinners</h4><ul>${dn}</ul>`:''}${bf.length?`<h4>Breakfasts</h4><ul>${bf.map(b=>`<li>${esc(b.n)}</li>`).join('')}</ul>`:''}
     ${ex.length?`<h4>Snacks, lunches and extras</h4><ul>${ex.map(e=>`<li>${esc(e.n)}${e.p?' '+money(+e.p):''}${e.r?' <small style="color:var(--soft)">every week</small>':''}</li>`).join('')}</ul>`:''}
     <div class="row" style="margin-top:8px">${x.week?`<button class="btn ghost grow" data-again="${i}">Plan this week again</button>`:''}<button class="x" data-delsp="${i}" aria-label="Remove week of ${esc(x.d)}">&times;</button></div></details>`}).join('')}
-function renderSetup(){renderKids();
+function renderSetup(){renderKids();$('bkLast').textContent=S.lastBackup?'Last backup: '+S.lastBackup:'No backup yet.';
   ['people','teens','teenX','weekBudget'].forEach(k=>{if(document.activeElement!==$(k))$(k).value=S[k]});
   $('scaleLine').textContent=`Your family eats like ${Math.round(servings()*10)/10} people. A 4-serving recipe scales x${Math.round(scale()*100)/100}.`;
   0&&($('allMeals').innerHTML=[...MEALS,...BREAKFASTS].map(m=>`<div class="card"><b>${esc(m.n)}</b>${m.p?` <span class="tag">${m.p==='other'?'Easy night':PROT[m.p]}</span>`:' <span class="tag">Breakfast</span>'}${m.side?`<div style="font-size:15px;margin-top:4px">${esc(m.side)}</div>`:''}<div style="font-size:14px;margin-top:4px" class="${m.ing.length?'':'note'}">${m.ing.length?m.ing.length+' ingredients, serves '+(m.sv||4)+' as written':'Recipe coming'}</div>${m.steps?`<details style="margin-top:6px"><summary style="min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600">How to make it</summary><ol style="margin:0;padding-inline-start:20px">${m.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ol></details>`:''}</div>`).join(''));
@@ -588,6 +593,16 @@ $('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
 addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 $('bfast').addEventListener('change',e=>{const id=e.target.dataset.bf;if(!id)return;S.bf=e.target.checked?[...S.bf,id]:S.bf.filter(x=>x!==id);save();all()});
 $('fill').addEventListener('click',fillWeek);
+$('bkSave').addEventListener('click',async()=>{const t=new Date(),d=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');
+  S.lastBackup=(t.getMonth()+1)+'/'+t.getDate()+'/'+t.getFullYear();save();
+  const name='meal-plan-backup-'+d+'.json',blob=new Blob([JSON.stringify({app:'bfmp',v:1,saved:d,data:S})],{type:'application/json'});
+  try{const f=new File([blob],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Meal plan backup'});renderSetup();toast('Backup saved.');return}}catch(e){if(e&&e.name==='AbortError'){renderSetup();return}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);renderSetup();toast('Backup saved to your downloads.')});
+let bkPending=null;
+$('bkFile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const r=new FileReader();r.onload=()=>{try{const j=JSON.parse(r.result);if(j.app!=='bfmp'||!j.data||!Array.isArray(j.data.week))throw 0;bkPending=j.data;
+  $('bkAsk').innerHTML=`<div class="card"><b>Restore the backup from ${esc(j.saved||'')}?</b><p style="margin:4px 0 8px;font-size:15px;color:var(--soft)">It replaces what's on this phone right now.</p><div class="row"><button class="btn grow" id="bkYes">Restore it</button><button class="btn ghost grow" id="bkNo">Cancel</button></div></div>`;
+  $('bkYes').onclick=()=>{S=Object.assign(blank(),bkPending);bkPending=null;$('bkAsk').innerHTML='';save();all();toast('Your plan is back.')};$('bkNo').onclick=()=>{bkPending=null;$('bkAsk').innerHTML=''}}
+  catch(x){$('bkAsk').innerHTML='<div class="card" style="color:var(--over)">That file isn\'t a meal plan backup. Pick the file that starts with meal-plan-backup.</div>'}};r.readAsText(f)});
 $('kidForm').addEventListener('submit',e=>{e.preventDefault();const n=$('kidName').value.trim();if(!n||S.kids.includes(n))return;S.kids.push(n);$('kidName').value='';save();all()});
 $('kidsOut').addEventListener('click',e=>{const b=e.target.closest('[data-delkid]');if(!b)return;const k=S.kids[+b.dataset.delkid];S.kids.splice(+b.dataset.delkid,1);Object.keys(S.jobs).forEach(j=>{if(S.jobs[j]===k)delete S.jobs[j]});save();all()});
 $('spForm').addEventListener('submit',e=>{e.preventDefault();const a=parseFloat($('spAmt').value);if(isNaN(a))return;
