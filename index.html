@@ -76,6 +76,7 @@ input[type=number],input[type=text],select{width:100%;min-height:48px;border:1px
 .rec[open] summary::after{content:'\2212'}
 .rec h4{font-family:Gloock,Georgia,serif;font-weight:400;font-size:18px;margin:14px 0 6px}
 .rec ul,.rec ol{margin:0;padding-inline-start:20px}.rec li{margin-bottom:6px}
+.fq{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;min-height:40px;margin:0 6px 6px 0;font-size:14px}.fq b{color:var(--accent)}
 .reg{border:1px solid var(--line);background:var(--card);color:var(--soft);border-radius:999px;padding:2px 10px;min-height:32px;font-size:13px;margin-right:4px;white-space:nowrap}.reg.on{background:var(--accent);border-color:var(--accent);color:#fff}
 .x{border:0;background:none;color:var(--soft);min-width:44px;min-height:44px;font-size:20px}
 .bar{height:14px;background:var(--chip);border-radius:99px;overflow:hidden;margin:8px 0}
@@ -158,6 +159,12 @@ nav button[aria-current=page]{color:var(--accent)}
       <button class="btn" type="submit">Add</button>
     </form>
     <label class="item" style="border:0;padding:6px 0 0"><input type="checkbox" id="addReg"><span class="grow">Buy every week (saves to your every-week list)</span></label>
+  </div>
+  <div class="card" id="freqBox" style="display:none">
+    <h3 style="font-size:18px;margin-bottom:4px">Bought before</h3>
+    <p style="margin:0 0 8px;font-size:15px;color:var(--soft)">Everything you've added before, most bought first. Tap to put it back on this week's list.</p>
+    <div id="freqOut"></div>
+    <details style="margin-top:6px"><summary style="min-height:44px;display:flex;align-items:center;cursor:pointer;font-size:15px;font-weight:600">See all or remove</summary><div id="freqAll"></div></details>
   </div>
   <details class="card rec" id="regBox"><summary><span class="grow"><b>My every-week list</b><br><small id="regCount" style="color:var(--soft)"></small></span></summary>
     <p style="margin:6px 0 8px;font-size:15px;color:var(--soft)">Your regulars, saved for every week. Check or uncheck to add or take off this week's list. Edit the name or price anytime. The &times; deletes it for good.</p>
@@ -441,6 +448,8 @@ h?.snapshot?.(()=>({S}));
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const remember=(n,p)=>{S.freq=S.freq||{};const k=n.toLowerCase(),f=S.freq[k]||{n,p:'',c:0};f.n=n;if(p)f.p=p;f.c++;S.freq[k]=f};
+if(!S.freq||!Object.keys(S.freq).length&&S.extra.length){S.freq={};[...S.extra,...(S.spent||[]).flatMap(w=>w.extra||[])].forEach(x=>x&&x.n&&remember(x.n,x.p))}
 const actX=()=>S.extra.map((x,i)=>[x,i]).filter(([x])=>!x.off);
 const money=n=>'$'+(Math.round(n*100)/100).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
 const meal=id=>MEALS.find(m=>m.id===id)||BREAKFASTS.find(m=>m.id===id);
@@ -516,6 +525,10 @@ function renderList(){
   if(AX.length)html+=`<div class="sec"><h3>Snacks, lunches and extras</h3><p class="sub" style="margin:0 0 6px">Forgot to mark something? Tap <b>Make every week</b> and it saves to your every-week list.</p>${AX.map(([x,i])=>{const id='e_'+i+'_'+x.n;return editP?`<div class="item"><input type="text" value="${esc(x.n)}" data-exn="${i}" class="grow" aria-label="Item name" style="margin:0"><input type="number" value="${esc(x.p||'')}" placeholder="$" data-exp="${i}" step="0.01" min="0" inputmode="decimal" aria-label="Price" style="width:90px;margin:0 0 0 6px"></div>`:`<div class="item ${S.checked[id]?'done':''}"><input type="checkbox" aria-label="${esc(x.n)}" data-chk="${esc(id)}" ${S.checked[id]?'checked':''}><span class="nm grow">${esc(x.n)}</span><span class="q">${x.p?money(+x.p):''}</span><button class="reg ${x.r?'on':''}" data-regx="${i}" aria-pressed="${x.r?'true':'false'}">${x.r?'Every week':'Make every week'}</button><button class="x" data-delx="${i}" aria-label="${x.r?'Skip '+esc(x.n)+' this week':'Remove '+esc(x.n)}">&times;</button></div>`}).join('')}</div>`;
   const RG=S.extra.map((x,i)=>[x,i]).filter(([x])=>x.r);
   $('regOut').innerHTML=RG.length?RG.map(([x,i])=>`<div class="item"><input type="checkbox" data-regon="${i}" ${x.off?'':'checked'} aria-label="${esc(x.n)} on this week's list"><input type="text" value="${esc(x.n)}" data-exn="${i}" class="grow" aria-label="Item name" style="margin:0"><input type="number" value="${esc(x.p||'')}" placeholder="$" data-exp="${i}" step="0.01" min="0" inputmode="decimal" aria-label="Price" style="width:80px;margin:0 0 0 6px"><button class="x" data-delreg="${i}" aria-label="Delete ${esc(x.n)} from your every-week list">&times;</button></div>`).join(''):'<p style="margin:0;color:var(--soft);font-size:15px">Nothing saved yet. Add an item below with "Buy every week" checked, or tap Make every week on any item in your list.</p>';
+  {const F=Object.entries(S.freq||{}).sort((a,b)=>b[1].c-a[1].c),act=new Set(AX.map(([x])=>x.n.toLowerCase()));
+   $('freqBox').style.display=F.length?'':'none';
+   $('freqOut').innerHTML=F.filter(([k])=>!act.has(k)).slice(0,15).map(([k,f])=>`<button class="fq" data-fq="${esc(k)}"><b>+</b> ${esc(f.n)}${f.p?' '+money(+f.p):''}</button>`).join('')||'<p style="margin:0;font-size:14px;color:var(--soft)">Everything you usually buy is already on this week\'s list.</p>';
+   $('freqAll').innerHTML=F.map(([k,f])=>`<div class="item"><span class="nm grow">${esc(f.n)}<br><small style="color:var(--soft)">Added ${f.c} time${f.c>1?'s':''}${f.p?', last '+money(+f.p):''}</small></span><button class="fq" data-fq="${esc(k)}" ${act.has(k)?'disabled':''}>${act.has(k)?'On list':'Add'}</button><button class="x" data-forget="${esc(k)}" aria-label="Forget ${esc(f.n)}">&times;</button></div>`).join('')}
   $('regCount').textContent=RG.length?`${RG.filter(([x])=>!x.off).length} of ${RG.length} on this week's list`:'';
   if(!items.length&&!AX.length&&!miss.length)html+='<div class="card">Plan your dinners and your list shows up here.</div>';
   $('listOut').innerHTML=html;
@@ -658,8 +671,10 @@ $('listOut').addEventListener('click',e=>{const r=e.target.closest('[data-regx]'
 const exEdit=e=>{const t=e.target;if(t.dataset.exn!=null){const v=t.value.trim();if(v)S.extra[+t.dataset.exn].n=v;save()}else if(t.dataset.exp!=null){S.extra[+t.dataset.exp].p=t.value;save();const tt=totals();$('lTotal').textContent=money(tt.est);renderHeader()}};
 $('listOut').addEventListener('input',exEdit);$('regOut').addEventListener('input',exEdit);
 $('regOut').addEventListener('change',e=>{const t=e.target;if(t.dataset.regon!=null){S.extra[+t.dataset.regon].off=!t.checked;save();renderList();renderHeader()}else if(t.dataset.exn!=null||t.dataset.exp!=null)renderList()});
+$('freqBox').addEventListener('click',e=>{const f=e.target.closest('[data-fq]');if(f){const it=S.freq[f.dataset.fq];if(!it)return;const ex=S.extra.find(x=>x.n.toLowerCase()===f.dataset.fq);if(ex)ex.off=false;else S.extra.push({n:it.n,p:it.p});it.c++;save();all();toast(it.n+' is on this week\'s list.');return}
+  const g=e.target.closest('[data-forget]');if(g){delete S.freq[g.dataset.forget];save();renderList()}});
 $('regOut').addEventListener('click',e=>{const b=e.target.closest('[data-delreg]');if(!b)return;const x=S.extra[+b.dataset.delreg];S.extra.splice(+b.dataset.delreg,1);save();all();toast(x.n+' deleted from your every-week list.')});
-$('addForm').addEventListener('submit',e=>{e.preventDefault();const n=$('addName').value.trim();if(!n)return;S.extra.push({n,p:$('addPrice').value,r:$('addReg').checked});$('addName').value='';$('addPrice').value='';$('addReg').checked=false;save();all()});
+$('addForm').addEventListener('submit',e=>{e.preventDefault();const n=$('addName').value.trim();if(!n)return;S.extra.push({n,p:$('addPrice').value,r:$('addReg').checked});remember(n,$('addPrice').value);$('addName').value='';$('addPrice').value='';$('addReg').checked=false;save();all()});
 $('copyList').addEventListener('click',()=>{const {items,est}=totals();const ex=S.extra.filter(x=>!x.off).map(x=>({n:x.n,sec:'Snacks, lunches and extras',q:0,u:''}));openPV(`<div class="pcard"><h2>Grocery list</h2><div style="font-size:15px;color:#6c7568">Estimated ${money(est)}${+S.weekBudget?' of a '+money(+S.weekBudget)+' budget':''}</div>${[...SECS,'Snacks, lunches and extras'].map(sec=>{const its=[...items,...ex].filter(x=>x.sec===sec);return its.length?`<h3>${sec}</h3>${its.map(x=>`<div class="pl"><i></i><span>${esc(x.n)}${x.q?` <span style="color:#6c7568">${x.q} ${esc(x.u)}</span>`:(x.u?` <span style="color:#6c7568">${esc(x.u)}</span>`:'')}</span></div>`).join('')}`:''}).join('')}</div>`)});
 $('uncheck').addEventListener('click',()=>{S.checked={};save();renderList()});
 
