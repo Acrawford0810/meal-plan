@@ -63,7 +63,8 @@ input[type=number],input[type=text],select{width:100%;min-height:48px;border:1px
 .pick small{color:var(--soft)}
 .sec h3{font-size:18px;margin:16px 0 6px}
 .item{display:flex;align-items:center;gap:12px;padding:10px 4px;border-bottom:1px solid var(--line);min-height:52px}
-.item input{width:24px;height:24px;accent-color:var(--accent);flex:none}
+.item input[type=checkbox]{width:24px;height:24px;accent-color:var(--accent);flex:none}
+.item input[type=text]{flex:1 1 auto;min-width:0;width:auto}.item input[type=number]{flex:none}
 .item.done .nm{text-decoration:line-through;color:var(--soft)}
 .item .q{color:var(--soft);font-size:14px}
 .pin{width:96px!important;min-height:44px!important;margin:0!important;flex:none}
@@ -145,7 +146,7 @@ nav button[aria-current=page]{color:var(--accent)}
     <div class="bar" id="lBar"><i style="width:0"></i></div>
     <div class="row" style="font-size:14px;color:var(--soft)"><span class="grow" id="lLeft"></span><span id="lBudget"></span></div>
     <p id="lPriced" style="font-size:14px;margin:8px 0 0"></p>
-    <button class="btn ghost wide" id="editP" style="margin-top:8px">Edit prices</button>
+    <button class="btn ghost wide" id="editP" style="margin-top:8px">Edit prices and items</button>
     <p style="font-size:13px;color:var(--soft);margin:8px 0 0" id="lSrc"></p>
   </div>
   <div id="listOut"></div>
@@ -156,8 +157,12 @@ nav button[aria-current=page]{color:var(--accent)}
       <input type="number" id="addPrice" placeholder="$" step="0.01" min="0" style="width:90px" aria-label="Price">
       <button class="btn" type="submit">Add</button>
     </form>
-    <label class="item" style="border:0;padding:6px 0 0"><input type="checkbox" id="addReg"><span class="grow">Buy every week (stays on the list when you start a new week)</span></label>
+    <label class="item" style="border:0;padding:6px 0 0"><input type="checkbox" id="addReg"><span class="grow">Buy every week (saves to your every-week list)</span></label>
   </div>
+  <details class="card rec" id="regBox"><summary><span class="grow"><b>My every-week list</b><br><small id="regCount" style="color:var(--soft)"></small></span></summary>
+    <p style="margin:6px 0 8px;font-size:15px;color:var(--soft)">Your regulars, saved for every week. Check or uncheck to add or take off this week's list. Edit the name or price anytime. The &times; deletes it for good.</p>
+    <div id="regOut"></div>
+  </details>
   <div class="row">
     <button class="btn ghost grow" id="copyList">Print or save list</button>
     <button class="btn ghost grow" id="uncheck">Uncheck all</button>
@@ -436,6 +441,7 @@ h?.snapshot?.(()=>({S}));
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const actX=()=>S.extra.map((x,i)=>[x,i]).filter(([x])=>!x.off);
 const money=n=>'$'+(Math.round(n*100)/100).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
 const meal=id=>MEALS.find(m=>m.id===id)||BREAKFASTS.find(m=>m.id===id);
 const toast=t=>{const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',1800)};
@@ -456,7 +462,7 @@ function buildList(){
 const missing=()=>[...S.week.filter(Boolean),...S.bf].map(meal).filter(m=>m&&!m.ing.length&&!m.noauto);
 function totals(){
   const items=buildList();
-  const est=items.reduce((a,x)=>a+(x.cost||0),0)+S.extra.reduce((a,x)=>a+(+x.p||0),0);
+  const est=items.reduce((a,x)=>a+(x.cost||0),0)+S.extra.filter(x=>!x.off).reduce((a,x)=>a+(+x.p||0),0);
   return {items,est};
 }
 
@@ -506,14 +512,18 @@ function renderList(){
   if(miss.length)html+=`<div class="card note">Waiting on recipe amounts for: ${[...new Set(miss.map(m=>m.n))].map(esc).join(', ')}</div>`;
   SECS.forEach(sec=>{const its=items.filter(x=>x.sec===sec);if(!its.length)return;
     html+=`<div class="sec"><h3>${sec}</h3>${its.map(x=>{const id='i_'+x.n+'|'+x.u;return `<${editP?'div':'label'} class="item ${S.checked[id]?'done':''}"><input type="checkbox" aria-label="${esc(x.n)}" data-chk="${esc(id)}" ${S.checked[id]?'checked':''}><span class="grow"><span class="nm">${esc(x.n)}</span> <span class="q">${x.q?x.q+' '+esc(x.u):esc(x.u)}</span></span>${editP&&x.q?`<input type="number" class="pin" data-price="${esc(x.key)}" value="${price(x.key)??''}" placeholder="$" min="0" step="0.01" inputmode="decimal" aria-label="Price per ${esc(x.u||'item')} for ${esc(x.n)}">`:`<span class="q">${x.cost!=null?money(x.cost):''}</span>`}</${editP?'div':'label'}>`}).join('')}</div>`});
-  if(S.extra.length)html+=`<div class="sec"><h3>Snacks, lunches and extras</h3><p class="sub" style="margin:0 0 6px">Tap This week or Every week to switch. Every week items stay when you start a new week.</p>${S.extra.map((x,i)=>{const id='e_'+i+'_'+x.n;return `<div class="item ${S.checked[id]?'done':''}"><input type="checkbox" aria-label="${esc(x.n)}" data-chk="${esc(id)}" ${S.checked[id]?'checked':''}><span class="nm grow">${esc(x.n)}</span><span class="q">${x.p?money(+x.p):''}</span><button class="reg ${x.r?'on':''}" data-regx="${i}" aria-pressed="${x.r?'true':'false'}">${x.r?'Every week':'This week'}</button><button class="x" data-delx="${i}" aria-label="Remove ${esc(x.n)}">&times;</button></div>`}).join('')}</div>`;
-  if(!items.length&&!S.extra.length&&!miss.length)html+='<div class="card">Plan your dinners and your list shows up here.</div>';
+  const AX=actX();
+  if(AX.length)html+=`<div class="sec"><h3>Snacks, lunches and extras</h3><p class="sub" style="margin:0 0 6px">Forgot to mark something? Tap <b>Make every week</b> and it saves to your every-week list.</p>${AX.map(([x,i])=>{const id='e_'+i+'_'+x.n;return editP?`<div class="item"><input type="text" value="${esc(x.n)}" data-exn="${i}" class="grow" aria-label="Item name" style="margin:0"><input type="number" value="${esc(x.p||'')}" placeholder="$" data-exp="${i}" step="0.01" min="0" inputmode="decimal" aria-label="Price" style="width:90px;margin:0 0 0 6px"></div>`:`<div class="item ${S.checked[id]?'done':''}"><input type="checkbox" aria-label="${esc(x.n)}" data-chk="${esc(id)}" ${S.checked[id]?'checked':''}><span class="nm grow">${esc(x.n)}</span><span class="q">${x.p?money(+x.p):''}</span><button class="reg ${x.r?'on':''}" data-regx="${i}" aria-pressed="${x.r?'true':'false'}">${x.r?'Every week':'Make every week'}</button><button class="x" data-delx="${i}" aria-label="${x.r?'Skip '+esc(x.n)+' this week':'Remove '+esc(x.n)}">&times;</button></div>`}).join('')}</div>`;
+  const RG=S.extra.map((x,i)=>[x,i]).filter(([x])=>x.r);
+  $('regOut').innerHTML=RG.length?RG.map(([x,i])=>`<div class="item"><input type="checkbox" data-regon="${i}" ${x.off?'':'checked'} aria-label="${esc(x.n)} on this week's list"><input type="text" value="${esc(x.n)}" data-exn="${i}" class="grow" aria-label="Item name" style="margin:0"><input type="number" value="${esc(x.p||'')}" placeholder="$" data-exp="${i}" step="0.01" min="0" inputmode="decimal" aria-label="Price" style="width:80px;margin:0 0 0 6px"><button class="x" data-delreg="${i}" aria-label="Delete ${esc(x.n)} from your every-week list">&times;</button></div>`).join(''):'<p style="margin:0;color:var(--soft);font-size:15px">Nothing saved yet. Add an item below with "Buy every week" checked, or tap Make every week on any item in your list.</p>';
+  $('regCount').textContent=RG.length?`${RG.filter(([x])=>!x.off).length} of ${RG.length} on this week's list`:'';
+  if(!items.length&&!AX.length&&!miss.length)html+='<div class="card">Plan your dinners and your list shows up here.</div>';
   $('listOut').innerHTML=html;
   const b=+S.weekBudget||0;
   $('lTotal').textContent=money(est);
   const pr=items.filter(x=>x.q),pc=pr.filter(x=>x.cost!=null).length;
   $('lPriced').textContent=pr.length?`Prices on ${pc} of ${pr.length} items. ${pc<pr.length?'Tap Edit prices to add yours from your store.':''}`:'';
-  $('editP').textContent=editP?'Done editing prices':'Edit prices';
+  $('editP').textContent=editP?'Done editing':'Edit prices and items';
   $('lBudget').textContent=b?'Budget '+money(b):'';
   $('lLeft').textContent=b?(est<=b?money(b-est)+' under budget':money(est-b)+' over budget'):'Set a weekly budget in Family';
   $('lBar').classList.toggle('over',b&&est>b);
@@ -536,7 +546,7 @@ function calcBudget(){
 }
 function renderKids(){$('kidsOut').innerHTML=S.kids.map((k,i)=>`<span class="kid">${esc(k)}<button class="x" data-delkid="${i}" aria-label="Remove ${esc(k)}" style="min-width:36px;min-height:36px;font-size:18px">&times;</button></span>`).join('')}
 const weekOf=()=>{const t=new Date(),m=new Date(t);m.setDate(t.getDate()-((t.getDay()+6)%7));return (m.getMonth()+1)+'/'+m.getDate()};
-const snap=()=>({week:[...S.week],bf:[...S.bf],extra:S.extra.map(x=>({n:x.n,p:x.p,r:x.r})),est:totals().est,b:+S.weekBudget||0});
+const snap=()=>({week:[...S.week],bf:[...S.bf],extra:S.extra.filter(x=>!x.off).map(x=>({n:x.n,p:x.p,r:x.r})),est:totals().est,b:+S.weekBudget||0});
 function renderSpent(){const L=S.spent.map((x,i)=>[x,i]).reverse().slice(0,26),got=S.spent.filter(x=>x.a!=null);
   $('spSum').innerHTML=got.length?`<div class="card"><div class="row"><span class="grow">Average week</span><b>${money(got.reduce((a,x)=>a+x.a,0)/got.length)}</b></div><div style="font-size:14px;color:var(--soft)">At or under budget ${got.filter(x=>x.a<=(x.b||+S.weekBudget||0)).length} of ${got.length} week${got.length>1?'s':''}.</div></div>`:'';
   if(!L.length){$('spOut').innerHTML='<div class="card" style="color:var(--soft)">Your weeks show up here once you save one, or when you start a new week.</div>';return}
@@ -634,7 +644,7 @@ $('pvClose').addEventListener('click',()=>$('pv').classList.remove('on'));
 $('pvPrint').addEventListener('click',()=>{try{window.print()}catch(e){toast('Printing is not available here. Take a screenshot instead.')}});
 $('copyWeek').addEventListener('click',()=>{const bf=S.bf.map(meal).filter(Boolean);openPV(`<div class="pcard"><h2>What's for dinner</h2>${DAYS.map((d,i)=>`<div class="pd"><b>${d}</b><span>${S.week[i]?esc(meal(S.week[i]).n):''}${dayJobs(i).map(([j,k])=>`<span class="pj">${esc(k)}: ${esc(j.toLowerCase())}</span>`).join('')}</span></div>`).join('')}${bf.length?`<h3>Breakfasts this week</h3>${bf.map(b=>`<div class="pl">${esc(b.n)}</div>`).join('')}`:''}</div>`)});
 let undo=null;
-$('clearWeek').addEventListener('click',()=>{undo={week:[...S.week],bf:[...S.bf],checked:{...S.checked},extra:[...S.extra],jobs:{...S.jobs},spent:JSON.parse(JSON.stringify(S.spent))};{const d=weekOf(),ex=S.spent.find(x=>x.d===d);if(ex)Object.assign(ex,snap(),{a:ex.a});else if(S.week.some(Boolean)||S.extra.length)S.spent.push(Object.assign({d,a:null},snap()))}S.jobs={};S.week=Array(7).fill(null);S.bf=[];S.checked={};S.extra=S.extra.filter(x=>x.r);save();all();
+$('clearWeek').addEventListener('click',()=>{undo={week:[...S.week],bf:[...S.bf],checked:{...S.checked},extra:[...S.extra],jobs:{...S.jobs},spent:JSON.parse(JSON.stringify(S.spent))};{const d=weekOf(),ex=S.spent.find(x=>x.d===d);if(ex)Object.assign(ex,snap(),{a:ex.a});else if(S.week.some(Boolean)||S.extra.length)S.spent.push(Object.assign({d,a:null},snap()))}S.jobs={};S.week=Array(7).fill(null);S.bf=[];S.checked={};S.extra=S.extra.filter(x=>x.r).map(x=>({...x,off:false}));save();all();
   const t=$('toast');t.innerHTML='Week saved to Past weeks on the Budget tab and cleared. <button id="undoBtn" style="background:none;border:0;color:inherit;text-decoration:underline;min-height:32px">Undo</button>';t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',5000);
   $('undoBtn').onclick=()=>{Object.assign(S,undo);save();all();t.style.display='none'}});
 
@@ -644,9 +654,13 @@ $('editP').addEventListener('click',()=>{editP=!editP;renderList()});
 $('listOut').addEventListener('input',e=>{const k=e.target.dataset.price;if(!k)return;const v=parseFloat(e.target.value);if(isNaN(v))delete S.prices[k];else S.prices[k]=v;save();const t=totals();$('lTotal').textContent=money(t.est);renderHeader()});
 $('listOut').addEventListener('change',e=>{if(e.target.dataset.price)renderList()});
 $('listOut').addEventListener('change',e=>{const id=e.target.dataset.chk;if(!id)return;S.checked[id]=e.target.checked;save();renderList()});
-$('listOut').addEventListener('click',e=>{const r=e.target.closest('[data-regx]');if(r){const x=S.extra[+r.dataset.regx];x.r=!x.r;save();all();return}const b=e.target.closest('[data-delx]');if(!b)return;S.extra.splice(+b.dataset.delx,1);save();all()});
+$('listOut').addEventListener('click',e=>{const r=e.target.closest('[data-regx]');if(r){const x=S.extra[+r.dataset.regx];x.r=!x.r;if(!x.r)x.off=false;save();all();toast(x.r?x.n+' is on your every-week list.':x.n+' is just for this week now.');return}const b=e.target.closest('[data-delx]');if(!b)return;const x=S.extra[+b.dataset.delx];if(x.r){x.off=true;toast('Off this week. Still on your every-week list.')}else S.extra.splice(+b.dataset.delx,1);save();all()});
+const exEdit=e=>{const t=e.target;if(t.dataset.exn!=null){const v=t.value.trim();if(v)S.extra[+t.dataset.exn].n=v;save()}else if(t.dataset.exp!=null){S.extra[+t.dataset.exp].p=t.value;save();const tt=totals();$('lTotal').textContent=money(tt.est);renderHeader()}};
+$('listOut').addEventListener('input',exEdit);$('regOut').addEventListener('input',exEdit);
+$('regOut').addEventListener('change',e=>{const t=e.target;if(t.dataset.regon!=null){S.extra[+t.dataset.regon].off=!t.checked;save();renderList();renderHeader()}else if(t.dataset.exn!=null||t.dataset.exp!=null)renderList()});
+$('regOut').addEventListener('click',e=>{const b=e.target.closest('[data-delreg]');if(!b)return;const x=S.extra[+b.dataset.delreg];S.extra.splice(+b.dataset.delreg,1);save();all();toast(x.n+' deleted from your every-week list.')});
 $('addForm').addEventListener('submit',e=>{e.preventDefault();const n=$('addName').value.trim();if(!n)return;S.extra.push({n,p:$('addPrice').value,r:$('addReg').checked});$('addName').value='';$('addPrice').value='';$('addReg').checked=false;save();all()});
-$('copyList').addEventListener('click',()=>{const {items,est}=totals();const ex=S.extra.map(x=>({n:x.n,sec:'Snacks, lunches and extras',q:0,u:''}));openPV(`<div class="pcard"><h2>Grocery list</h2><div style="font-size:15px;color:#6c7568">Estimated ${money(est)}${+S.weekBudget?' of a '+money(+S.weekBudget)+' budget':''}</div>${[...SECS,'Snacks, lunches and extras'].map(sec=>{const its=[...items,...ex].filter(x=>x.sec===sec);return its.length?`<h3>${sec}</h3>${its.map(x=>`<div class="pl"><i></i><span>${esc(x.n)}${x.q?` <span style="color:#6c7568">${x.q} ${esc(x.u)}</span>`:(x.u?` <span style="color:#6c7568">${esc(x.u)}</span>`:'')}</span></div>`).join('')}`:''}).join('')}</div>`)});
+$('copyList').addEventListener('click',()=>{const {items,est}=totals();const ex=S.extra.filter(x=>!x.off).map(x=>({n:x.n,sec:'Snacks, lunches and extras',q:0,u:''}));openPV(`<div class="pcard"><h2>Grocery list</h2><div style="font-size:15px;color:#6c7568">Estimated ${money(est)}${+S.weekBudget?' of a '+money(+S.weekBudget)+' budget':''}</div>${[...SECS,'Snacks, lunches and extras'].map(sec=>{const its=[...items,...ex].filter(x=>x.sec===sec);return its.length?`<h3>${sec}</h3>${its.map(x=>`<div class="pl"><i></i><span>${esc(x.n)}${x.q?` <span style="color:#6c7568">${x.q} ${esc(x.u)}</span>`:(x.u?` <span style="color:#6c7568">${esc(x.u)}</span>`:'')}</span></div>`).join('')}`:''}).join('')}</div>`)});
 $('uncheck').addEventListener('click',()=>{S.checked={};save();renderList()});
 
 /* budget */
