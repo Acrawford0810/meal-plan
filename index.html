@@ -55,6 +55,10 @@ input[type=number],input[type=text],select{width:100%;min-height:48px;border:1px
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;z-index:20}
 .sheet.on{display:flex}
 .sheet .in{background:var(--bg);width:100%;max-width:720px;margin:0 auto;border-radius:20px 20px 0 0;max-height:85vh;overflow:auto;padding:18px 16px 28px}
+.jobs{margin-top:4px;font-size:13px;color:var(--accent)}
+.kid{display:inline-flex;align-items:center;gap:4px;background:var(--chip);border-radius:999px;padding:2px 4px 2px 12px;margin:0 6px 6px 0}
+.blew{background:var(--blush);color:var(--ink);border:0}
+.pcard .pj{display:block;font-size:14px;color:#6f8c6a;margin-top:2px}
 .pick{width:100%;text-align:start;min-height:52px;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px 12px;margin-bottom:6px}
 .pick small{color:var(--soft)}
 .sec h3{font-size:18px;margin:16px 0 6px}
@@ -91,7 +95,7 @@ nav button[aria-current=page]{color:var(--accent)}
 .pcard{max-width:640px;margin:0 auto;border:3px solid #a8bfa1;border-radius:20px;padding:20px 22px;background:#fffdf9}
 .pcard h2{font-family:Gloock,Georgia,serif;font-weight:400;font-size:30px;margin:0 0 12px;color:#2f3a2e}
 .pcard .pd{display:flex;gap:14px;padding:10px 0;border-bottom:1px dashed #e9dfd2;font-size:19px}
-.pcard .pd b{font-family:Gloock,Georgia,serif;font-weight:400;width:52px;color:#6f8c6a}
+.pcard .pd span{flex:1}.pcard .pd b{font-family:Gloock,Georgia,serif;font-weight:400;width:52px;color:#6f8c6a}
 .pcard h3{font-family:Gloock,Georgia,serif;font-weight:400;font-size:20px;margin:16px 0 6px}
 .pcard .pl{display:flex;gap:10px;padding:5px 0;font-size:16px}.pcard .pl i{width:16px;height:16px;border:2px solid #a8bfa1;border-radius:4px;flex:none;margin-top:3px}
 @media print{body>*:not(#pv){display:none!important}#pv{position:static;display:block;padding:0}.pbar{display:none}.pcard{border-color:#a8bfa1}}
@@ -119,6 +123,7 @@ nav button[aria-current=page]{color:var(--accent)}
     <button class="btn grow" id="fill">Fill my week</button>
     <button class="btn ghost" id="copyWeek">Print for the fridge</button>
   </div>
+  <button class="btn wide blew" id="blew" style="margin-bottom:12px">Today blew up. Give me the easy dinner.</button>
   <div id="days"></div>
   <h3 style="margin:20px 0 8px">Breakfasts this week</h3>
   <p class="sub">Pick one or two to prep this week. The freezer ones keep for weeks, so you rotate, not make them all.</p>
@@ -177,6 +182,15 @@ nav button[aria-current=page]{color:var(--accent)}
   <div class="card" style="margin-top:14px">
     <div class="row"><span class="grow"><b>Groceries</b><br><small style="color:var(--soft)">Your weekly grocery budget x 4.33 weeks</small></span><b id="bGroc">$0</b></div>
   </div>
+  <h3 style="margin:24px 0 6px">What I actually spent</h3>
+  <p class="sub">After you shop, type in your receipt total. Each week is saved below with what you planned, what you added, and what you spent, so you can see what worked and adjust.</p>
+  <form id="spForm" class="row card" style="margin:0 0 10px">
+    <input type="number" id="spAmt" placeholder="Receipt total $" step="0.01" min="0" inputmode="decimal" class="grow" aria-label="What I spent this week" style="margin:0">
+    <button class="btn" type="submit">Save this week</button>
+  </form>
+  <div id="spSum"></div>
+  <h3 style="margin:16px 0 6px">Past weeks</h3>
+  <div id="spOut"><div class="card" style="color:var(--soft)">Your weeks show up here once you save one, or when you start a new week.</div></div>
 </section>
 
 <section id="recipes">
@@ -193,6 +207,10 @@ nav button[aria-current=page]{color:var(--accent)}
   <label class="f">How many are teens or big eaters?<small>They count as more than one serving.</small><input type="number" id="teens" min="0" max="20" inputmode="numeric"></label>
   <label class="f">A teen or big eater counts as<small>2 means they eat like two people. Change it to match your crew.</small><input type="number" id="teenX" min="1" max="3" step="0.25" inputmode="decimal"></label>
   <label class="f">Weekly grocery budget<input type="number" id="weekBudget" min="0" step="1" inputmode="decimal"></label>
+  <h3 style="margin:20px 0 6px">Your helpers</h3>
+  <p class="sub">Add your kids, then hand out dinner jobs when you tap a day. Delegating is how dinner gets done without you doing it all.</p>
+  <div id="kidsOut"></div>
+  <form id="kidForm" class="row" style="margin-bottom:16px"><input type="text" id="kidName" placeholder="Name" class="grow" aria-label="Kid's name" style="margin:0"><button class="btn" type="submit">Add</button></form>
   <div class="card"><b id="scaleLine"></b><div style="font-size:14px;color:var(--soft)">Each recipe scales from what it serves as written to your family's size, so your list is always the right amount.</div></div>
 </section>
 </main>
@@ -398,7 +416,7 @@ const SECS=['Meat','Produce','Dairy and eggs','Bread and bakery','Pantry','Froze
 
 const DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 const KEY='bfmp1';
-const blank=()=>({people:7,teens:4,teenX:2,weekBudget:450,week:Array(7).fill(null),bf:[],extra:[],checked:{},prices:{},inc:[{n:'Paycheck',a:0}],bills:[{n:'Rent or mortgage',a:0},{n:'Utilities',a:0},{n:'Car and gas',a:0},{n:'Phones and internet',a:0}]});
+const blank=()=>({people:7,teens:4,teenX:2,weekBudget:450,week:Array(7).fill(null),bf:[],extra:[],checked:{},prices:{},kids:[],jobs:{},spent:[],inc:[{n:'Paycheck',a:0}],bills:[{n:'Rent or mortgage',a:0},{n:'Utilities',a:0},{n:'Car and gas',a:0},{n:'Phones and internet',a:0}]});
 let S=blank();
 try{const raw=localStorage.getItem(KEY);if(raw)S=Object.assign(blank(),JSON.parse(raw))}catch(e){}
 const h=window.claude?.hot;
@@ -407,7 +425,7 @@ h?.snapshot?.(()=>({S}));
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const money=n=>'$'+(Math.round(n*100)/100).toLocaleString(undefined,{minimumFractionDigits:0,maximumFractionDigits:2});
+const money=n=>'$'+(Math.round(n*100)/100).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
 const meal=id=>MEALS.find(m=>m.id===id)||BREAKFASTS.find(m=>m.id===id);
 const toast=t=>{const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',1800)};
 const copy=async t=>{try{await navigator.clipboard.writeText(t);toast('Copied')}catch(e){toast('Copy did not work here')}};
@@ -436,9 +454,17 @@ function renderHeader(){
   $('sMeals').textContent=S.week.filter(Boolean).length+'/7';
   $('sCost').textContent=money(totals().est);
 }
+const QUICK=['leftovers','meatballs','grilled','bfd','spaghetti'];
+function jobsFor(m){if(!m)return[];if(m.id==='leftovers')return['Pull out the leftovers','Set the table','Clean up after'];
+  const j=['Clear off the kitchen table','Set the table'];
+  if(m.ing.some(g=>g.prep||/ground beef|chicken|sausage|meatball/i.test(g.n)))j.push('Season and help cook the meat');
+  if(m.ing.some(g=>g.sec==='Produce'&&g.q))j.push('Wash and chop the vegetables');
+  if(m.ing.some(g=>/pasta|noodle|spaghetti|penne|macaroni/i.test(g.n)))j.push('Boil the pasta');
+  j.push('Let the dogs out or feed the pets','Clear the table and load the dishwasher');return j}
+const dayJobs=i=>{const m=S.week[i]&&meal(S.week[i]);return jobsFor(m).map(j=>[j,S.jobs[i+'|'+j]]).filter(x=>x[1])};
 function renderWeek(){
   $('days').innerHTML=DAYS.map((d,i)=>{const m=S.week[i]&&meal(S.week[i]);
-    return `<button class="day" data-day="${i}"><span class="d">${d}</span><span class="m">${m?esc(m.n):'<span style="color:var(--soft)">Tap to pick a dinner</span>'}${m?`<small>${m.fresh||(m.p==='other'?'Easy night':'Uses the '+PROT[m.p].toLowerCase()+' you cooked once')}${m.left?' · leftovers for lunches':''}</small>`:''}</span></button>`}).join('');
+    return `<button class="day" data-day="${i}"><span class="d">${d}</span><span class="m">${m?esc(m.n):'<span style="color:var(--soft)">Tap to pick a dinner</span>'}${m?`<small>${m.fresh||(m.p==='other'?'Easy night':'Uses the '+PROT[m.p].toLowerCase()+' you cooked once')}${m.left?' · leftovers for lunches':''}</small>`:''}${m&&dayJobs(i).length?`<span class="jobs">Helping: ${esc([...new Set(dayJobs(i).map(x=>x[1]))].join(', '))}</span>`:''}</span></button>`}).join('');
   $('bfast').innerHTML=BREAKFASTS.map(b=>`<label class="item"><input type="checkbox" data-bf="${b.id}" ${S.bf.includes(b.id)?'checked':''}><span class="nm grow">${esc(b.n)}</span></label>`).join('');
 }
 function renderPrep(){
@@ -485,7 +511,7 @@ function renderList(){
 function lines(arr,kind){return arr.map((x,i)=>`<div class="card row"><input type="text" value="${esc(x.n)}" data-ln="${kind}" data-i="${i}" class="grow" aria-label="Name" style="margin:0"><input type="number" value="${x.a||''}" placeholder="$" data-la="${kind}" data-i="${i}" min="0" step="0.01" inputmode="decimal" aria-label="Amount" style="width:110px;margin:0"><button class="x" data-dl="${kind}" data-i="${i}" aria-label="Remove">&times;</button></div>`).join('')}
 function renderBudget(){
   $('incOut').innerHTML=lines(S.inc,'inc');$('billOut').innerHTML=lines(S.bills,'bill');
-  calcBudget();
+  calcBudget();renderSpent();
 }
 function calcBudget(){
   const inc=S.inc.reduce((a,x)=>a+(+x.a||0),0),bills=S.bills.reduce((a,x)=>a+(+x.a||0),0),groc=(+S.weekBudget||0)*4.33;
@@ -497,7 +523,20 @@ function calcBudget(){
   $('bBar').classList.toggle('over',left<0);
   $('bBar').firstElementChild.style.width=(inc?Math.min(100,(bills+groc)/inc*100):0)+'%';
 }
-function renderSetup(){
+function renderKids(){$('kidsOut').innerHTML=S.kids.map((k,i)=>`<span class="kid">${esc(k)}<button class="x" data-delkid="${i}" aria-label="Remove ${esc(k)}" style="min-width:36px;min-height:36px;font-size:18px">&times;</button></span>`).join('')}
+const weekOf=()=>{const t=new Date(),m=new Date(t);m.setDate(t.getDate()-((t.getDay()+6)%7));return (m.getMonth()+1)+'/'+m.getDate()};
+const snap=()=>({week:[...S.week],bf:[...S.bf],extra:S.extra.map(x=>({n:x.n,p:x.p,r:x.r})),est:totals().est,b:+S.weekBudget||0});
+function renderSpent(){const L=S.spent.map((x,i)=>[x,i]).reverse().slice(0,26),got=S.spent.filter(x=>x.a!=null);
+  $('spSum').innerHTML=got.length?`<div class="card"><div class="row"><span class="grow">Average week</span><b>${money(got.reduce((a,x)=>a+x.a,0)/got.length)}</b></div><div style="font-size:14px;color:var(--soft)">At or under budget ${got.filter(x=>x.a<=(x.b||+S.weekBudget||0)).length} of ${got.length} week${got.length>1?'s':''}.</div></div>`:'';
+  if(!L.length){$('spOut').innerHTML='<div class="card" style="color:var(--soft)">Your weeks show up here once you save one, or when you start a new week.</div>';return}
+  $('spOut').innerHTML=L.map(([x,i])=>{const bud=x.b||+S.weekBudget||0,d=x.a!=null?x.a-bud:null;
+    const dn=(x.week||[]).map((id,k)=>id&&meal(id)?`<li><b>${DAYS[k]}</b> ${esc(meal(id).n)}</li>`:'').join(''),bf=(x.bf||[]).map(meal).filter(Boolean),ex=x.extra||[];
+    return `<details class="card rec"><summary><span class="grow"><b>Week of ${esc(x.d)}</b><br><small style="color:var(--soft)">${x.a!=null?`Spent ${money(x.a)}, <span style="color:${d>0?'var(--over)':'var(--accent)'}">${d>0?money(d)+' over':money(-d)+' under'}</span>`:'No receipt logged'}</small></span></summary>
+    ${x.est!=null?`<p style="margin:6px 0;font-size:15px">Estimated ${money(x.est)}${x.a!=null?`, spent ${money(x.a)}`:''}, budget ${money(bud)}</p>`:''}
+    ${dn?`<h4>Dinners</h4><ul>${dn}</ul>`:''}${bf.length?`<h4>Breakfasts</h4><ul>${bf.map(b=>`<li>${esc(b.n)}</li>`).join('')}</ul>`:''}
+    ${ex.length?`<h4>Snacks, lunches and extras</h4><ul>${ex.map(e=>`<li>${esc(e.n)}${e.p?' '+money(+e.p):''}${e.r?' <small style="color:var(--soft)">every week</small>':''}</li>`).join('')}</ul>`:''}
+    <div class="row" style="margin-top:8px">${x.week?`<button class="btn ghost grow" data-again="${i}">Plan this week again</button>`:''}<button class="x" data-delsp="${i}" aria-label="Remove week of ${esc(x.d)}">&times;</button></div></details>`}).join('')}
+function renderSetup(){renderKids();
   ['people','teens','teenX','weekBudget'].forEach(k=>{if(document.activeElement!==$(k))$(k).value=S[k]});
   $('scaleLine').textContent=`Your family eats like ${Math.round(servings()*10)/10} people. A 4-serving recipe scales x${Math.round(scale()*100)/100}.`;
   0&&($('allMeals').innerHTML=[...MEALS,...BREAKFASTS].map(m=>`<div class="card"><b>${esc(m.n)}</b>${m.p?` <span class="tag">${m.p==='other'?'Easy night':PROT[m.p]}</span>`:' <span class="tag">Breakfast</span>'}${m.side?`<div style="font-size:15px;margin-top:4px">${esc(m.side)}</div>`:''}<div style="font-size:14px;margin-top:4px" class="${m.ing.length?'':'note'}">${m.ing.length?m.ing.length+' ingredients, serves '+(m.sv||4)+' as written':'Recipe coming'}</div>${m.steps?`<details style="margin-top:6px"><summary style="min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600">How to make it</summary><ol style="margin:0;padding-inline-start:20px">${m.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ol></details>`:''}</div>`).join(''));
@@ -535,11 +574,13 @@ let curDay=null;
 function openSheet(i){curDay=i;$('shT').textContent='Pick '+DAYS[i]+"'s dinner";
   const cur=S.week[i]&&meal(S.week[i]);
   $('shBody').innerHTML=(cur?`<button class="btn wide" data-open="${cur.id}" style="margin-bottom:10px">Open the ${esc(cur.n)} recipe</button>`:'')+['beef','chicken','other'].map(p=>`<h3 style="font-size:16px;margin:12px 0 6px;color:var(--soft)">${PROT[p]}</h3>`+MEALS.filter(m=>m.p===p).map(m=>`<button class="pick" data-pick="${m.id}"><b>${esc(m.n)}</b>${m.side?`<br><small>${esc(m.side)}</small>`:''}</button>`).join('')).join('')+(S.week[i]?`<button class="btn ghost wide" data-pick="" style="margin-top:8px">Clear this day</button>`:'');
+  if(cur){const js=jobsFor(cur);$('shBody').insertAdjacentHTML('afterbegin',`<div class="card" style="margin-bottom:12px"><h3 style="font-size:18px;margin:0 0 4px">Who's helping tonight?</h3>${S.kids.length?js.map(j=>`<label class="f" style="margin:8px 0 0">${esc(j)}<select data-job="${esc(j)}"><option value="">Nobody yet</option>${S.kids.map(k=>`<option ${S.jobs[i+'|'+j]===k?'selected':''}>${esc(k)}</option>`).join('')}</select></label>`).join(''):`<p style="margin:0;font-size:15px;color:var(--soft)">Add your kids on the Family tab, then hand out jobs here.</p>`}</div>`)}
   $('sheet').classList.add('on');$('shX').focus()}
 const closeSheet=()=>{$('sheet').classList.remove('on');curDay=null};
 $('days').addEventListener('click',e=>{const b=e.target.closest('[data-day]');if(b)openSheet(+b.dataset.day)});
-$('shBody').addEventListener('click',e=>{const b=e.target.closest('[data-pick]');if(!b||curDay==null)return;S.week[curDay]=b.dataset.pick||null;save();closeSheet();all()});
+$('shBody').addEventListener('click',e=>{const b=e.target.closest('[data-pick]');if(!b||curDay==null)return;S.week[curDay]=b.dataset.pick||null;Object.keys(S.jobs).forEach(k=>{if(k.startsWith(curDay+'|'))delete S.jobs[k]});save();closeSheet();all()});
 $('shX').addEventListener('click',closeSheet);
+$('shBody').addEventListener('change',e=>{const j=e.target.dataset.job;if(j==null||curDay==null)return;const k=curDay+'|'+j;if(e.target.value)S.jobs[k]=e.target.value;else delete S.jobs[k];save();renderWeek()});
 $('shBody').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(!b)return;e.stopPropagation();closeSheet();openRecipe(b.dataset.open)},true);
 function openRecipe(id){rF=MEALS.some(m=>m.id===id)?'dinner':'breakfast';renderRecipes();location.hash='recipes';show('recipes');const d=$('r-'+id);if(d){d.open=true;d.scrollIntoView()}}
 $('rFilter').addEventListener('click',e=>{const b=e.target.closest('[data-rf]');if(!b)return;rF=b.dataset.rf;renderRecipes()});
@@ -547,13 +588,33 @@ $('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
 addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 $('bfast').addEventListener('change',e=>{const id=e.target.dataset.bf;if(!id)return;S.bf=e.target.checked?[...S.bf,id]:S.bf.filter(x=>x!==id);save();all()});
 $('fill').addEventListener('click',fillWeek);
+$('kidForm').addEventListener('submit',e=>{e.preventDefault();const n=$('kidName').value.trim();if(!n||S.kids.includes(n))return;S.kids.push(n);$('kidName').value='';save();all()});
+$('kidsOut').addEventListener('click',e=>{const b=e.target.closest('[data-delkid]');if(!b)return;const k=S.kids[+b.dataset.delkid];S.kids.splice(+b.dataset.delkid,1);Object.keys(S.jobs).forEach(j=>{if(S.jobs[j]===k)delete S.jobs[j]});save();all()});
+$('spForm').addEventListener('submit',e=>{e.preventDefault();const a=parseFloat($('spAmt').value);if(isNaN(a))return;
+  const d=weekOf();const ex=S.spent.find(x=>x.d===d);if(ex)Object.assign(ex,snap(),{a});else S.spent.push(Object.assign({d,a},snap()));$('spAmt').value='';save();renderSpent();toast('Saved. Nice work tracking it.')});
+$('spOut').addEventListener('click',e=>{const g=e.target.closest('[data-again]');if(g){const x=S.spent[+g.dataset.again];S.week=[...x.week];S.bf=[...(x.bf||[])];(x.extra||[]).forEach(e=>{if(!S.extra.some(y=>y.n===e.n))S.extra.push({...e})});S.jobs={};S.checked={};save();all();location.hash='week';show('week');scrollTo(0,0);toast('That week is back on your plan.');return}
+  const b=e.target.closest('[data-delsp]');if(!b)return;S.spent.splice(+b.dataset.delsp,1);save();renderSpent()});
+$('blew').addEventListener('click',()=>{const t=(new Date().getDay()+6)%7,cur=S.week[t];
+  if(cur&&QUICK.includes(cur)){toast('Tonight is already an easy one: '+meal(cur).n+'.');return}
+  const before=[...S.week],bj={...S.jobs};
+  let j=-1;for(const q of QUICK){const k=S.week.findIndex((id,i)=>i!==t&&id===q&&i>t);if(k>-1){j=k;break}}
+  if(j<0)for(const q of QUICK){const k=S.week.findIndex((id,i)=>i!==t&&id===q);if(k>-1){j=k;break}}
+  let msg;
+  if(j>-1){S.week[t]=S.week[j];S.week[j]=cur;msg=`${meal(S.week[t]).n} tonight. You already have the groceries.`+(cur?` ${meal(cur).n} moved to ${DAYS[j]}.`:'')}
+  else{const e=S.week.findIndex((id,i)=>!id&&i>t);S.week[t]='leftovers';if(cur&&e>-1)S.week[e]=cur;msg='Leftovers night. Clean out the fridge.'+(cur?(e>-1?` ${meal(cur).n} moved to ${DAYS[e]}.`:` ${meal(cur).n} is off this week.`):'')}
+  Object.keys(S.jobs).forEach(k=>{const d=+k.split('|')[0];if(S.week[d]!==before[d])delete S.jobs[k]});
+  save();all();
+  const el=$('toast');el.innerHTML=esc(msg)+' <button id="undoBlew" style="background:none;border:0;color:inherit;text-decoration:underline;min-height:32px">Undo</button>';el.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>el.style.display='none',7000);
+  $('undoBlew').onclick=()=>{S.week=before;S.jobs=bj;save();all();el.style.display='none'}});
+if('serviceWorker' in navigator&&/github\.io$/.test(location.hostname)){navigator.serviceWorker.register('sw.js').catch(()=>{});
+  let hid=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else if(hid&&Date.now()-hid>20*60*1000)location.reload()})}
 const openPV=html=>{$('pvBody').innerHTML=html;$('pv').classList.add('on');$('pvPrint').focus()};
 $('pvClose').addEventListener('click',()=>$('pv').classList.remove('on'));
 $('pvPrint').addEventListener('click',()=>{try{window.print()}catch(e){toast('Printing is not available here. Take a screenshot instead.')}});
-$('copyWeek').addEventListener('click',()=>{const bf=S.bf.map(meal).filter(Boolean);openPV(`<div class="pcard"><h2>What's for dinner</h2>${DAYS.map((d,i)=>`<div class="pd"><b>${d}</b><span>${S.week[i]?esc(meal(S.week[i]).n):''}</span></div>`).join('')}${bf.length?`<h3>Breakfasts this week</h3>${bf.map(b=>`<div class="pl">${esc(b.n)}</div>`).join('')}`:''}</div>`)});
+$('copyWeek').addEventListener('click',()=>{const bf=S.bf.map(meal).filter(Boolean);openPV(`<div class="pcard"><h2>What's for dinner</h2>${DAYS.map((d,i)=>`<div class="pd"><b>${d}</b><span>${S.week[i]?esc(meal(S.week[i]).n):''}${dayJobs(i).map(([j,k])=>`<span class="pj">${esc(k)}: ${esc(j.toLowerCase())}</span>`).join('')}</span></div>`).join('')}${bf.length?`<h3>Breakfasts this week</h3>${bf.map(b=>`<div class="pl">${esc(b.n)}</div>`).join('')}`:''}</div>`)});
 let undo=null;
-$('clearWeek').addEventListener('click',()=>{undo={week:[...S.week],bf:[...S.bf],checked:{...S.checked},extra:[...S.extra]};S.week=Array(7).fill(null);S.bf=[];S.checked={};S.extra=S.extra.filter(x=>x.r);save();all();
-  const t=$('toast');t.innerHTML='Week cleared. <button id="undoBtn" style="background:none;border:0;color:inherit;text-decoration:underline;min-height:32px">Undo</button>';t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',5000);
+$('clearWeek').addEventListener('click',()=>{undo={week:[...S.week],bf:[...S.bf],checked:{...S.checked},extra:[...S.extra],jobs:{...S.jobs},spent:JSON.parse(JSON.stringify(S.spent))};{const d=weekOf(),ex=S.spent.find(x=>x.d===d);if(ex)Object.assign(ex,snap(),{a:ex.a});else if(S.week.some(Boolean)||S.extra.length)S.spent.push(Object.assign({d,a:null},snap()))}S.jobs={};S.week=Array(7).fill(null);S.bf=[];S.checked={};S.extra=S.extra.filter(x=>x.r);save();all();
+  const t=$('toast');t.innerHTML='Week saved to Past weeks on the Budget tab and cleared. <button id="undoBtn" style="background:none;border:0;color:inherit;text-decoration:underline;min-height:32px">Undo</button>';t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',5000);
   $('undoBtn').onclick=()=>{Object.assign(S,undo);save();all();t.style.display='none'}});
 
 /* list */
