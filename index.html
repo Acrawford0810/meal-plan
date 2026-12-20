@@ -449,6 +449,10 @@ function renderPrep(){
     const lbs=ms.reduce((a,m)=>a+m.ing.filter(g=>g.prep===p).reduce((b,g)=>b+g.q*servings()/(m.sv||4),0),0);
     const amt=lbs?`<b>${Math.round(lbs*10)/10} lbs</b> (about ${Math.ceil(lbs/5)} five-pound pack${Math.ceil(lbs/5)>1?'s':''})`:'<span class="note">Amount fills in once the recipes are in</span>';
     return `<div class="card"><h3 style="font-size:20px">Cook the ${PROT[p].toLowerCase()} once</h3><p style="margin:6px 0">${amt}</p><p style="margin:0 0 6px;color:var(--soft);font-size:15px">Then it's ready for:</p>${[...new Set(ms.map(m=>m.n))].map(n=>`<span class="tag">${esc(n)}</span>`).join('')}</div>`}).join('');
+  const CHOP=[['Onions',/^(yellow|white) onion/i,'Dice and bag. Keeps 5 days in the fridge.'],['Bell peppers',/bell pepper/i,'Slice or dice and bag. Keeps 5 days.'],['Celery',/^celery/i,'Slice and bag with a damp paper towel. Keeps 5 days.'],['Green onions',/^green onion/i,'Slice and keep in a jar. Keeps 5 days.'],['Garlic',/garlic(?! powder)/i,'Mince and keep in a small jar, or use jarred minced garlic and skip it.'],['Asparagus or green beans',/asparagus|green beans$/i,'Trim the ends and bag. Keeps 3 to 4 days.'],['Carrots',/carrot/i,'Dice and bag. Keeps 5 days.'],['Fresh herbs',/^fresh (cilantro|parsley|basil)/i,'Rinse, dry and wrap in a paper towel. Chop the day you use it.']];
+  const chopMeals=[...planned,...S.bf.map(meal).filter(Boolean)];
+  const chopRows=CHOP.map(([lab,re,tip])=>{const hits=[];chopMeals.forEach(m=>m.ing.forEach(g=>{if(g.sec==='Produce'&&g.q&&re.test(g.n))hits.push(`${amt(g,m)}${g.u&&!/^\d/.test(g.u)?'':''} ${esc(g.n.toLowerCase())} for ${esc(m.n)}`)}));return hits.length?`<li><b>${lab}:</b> ${hits.join('; ')}<br><span style="color:var(--soft);font-size:14px">${tip}</span></li>`:''}).join('');
+  const chopCard=chopRows?`<div class="card"><h3 style="font-size:20px">Chop the vegetables</h3><p style="margin:4px 0 8px;color:var(--soft);font-size:15px">Do it all at once while the meat cooks. Weeknights are just dump and cook.</p><ul class="prep">${chopRows}</ul></div>`:'';
   const extras=[];
   if(planned.some(m=>m.rice))extras.push('Pre-make the rice so it is ready for the week.');
   if(S.bf.includes('burritos'))extras.push('Make and freeze the breakfast burritos.');
@@ -456,7 +460,7 @@ function renderPrep(){
   if(S.bf.includes('bsand'))extras.push('Make and freeze the breakfast sandwiches.');
   if(S.bf.includes('waffles'))extras.push('Make and freeze the protein waffles.');
   if(S.bf.includes('scramble'))extras.push('Put together the egg casserole the night before.');
-  $('prepOut').innerHTML=groups+(extras.length?`<div class="card"><h3 style="font-size:20px">Also on prep day</h3><ul class="prep">${extras.map(x=>`<li>${x}</li>`).join('')}</ul></div>`:'');
+  $('prepOut').innerHTML=groups+chopCard+(extras.length?`<div class="card"><h3 style="font-size:20px">Also on prep day</h3><ul class="prep">${extras.map(x=>`<li>${x}</li>`).join('')}</ul></div>`:'');
 }
 function renderList(){
   const {items,est}=totals();
