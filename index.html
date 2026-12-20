@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Big Family Meal Plan</title>
+<meta name="claude:search" content="A phone web app for planning a family's dinners for the week. You set how many people you feed, drop meals on a weekly calendar or let it fill the week, and it builds a cook-once prep list, a scaled grocery list to check off in the store, and a simple monthly budget. Warm tomato and cream look with big thumb-sized buttons, like a meal planner and grocery list app.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#a8bfa1">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Meal Plan">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gloock&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f7f1e8,#1b1f1a);--ink:light-dark(#2f3a2e,#eef0e8);--soft:light-dark(#6c7568,#b3bcae);
+--top:light-dark(#a8bfa1,#3d5039);--topInk:light-dark(#2f3a2e,#f3f1ea);--card:light-dark(#fffdf9,#242a22);--line:light-dark(#e9dfd2,#384034);
+--chip:light-dark(#f6dfdc,#43352f);--accent:light-dark(#6f8c6a,#9cbf96);--blush:light-dark(#efc9c4,#c99a94);--go:light-dark(#5f7d5b,#9cbf96);--over:light-dark(#c0645e,#e7928b);--warn:light-dark(#8a5a1f,#e6b877)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+h1,h2,h3{font-family:Gloock,Georgia,serif;font-weight:400;line-height:1.1;margin:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--blush);outline-offset:2px}
+.wrap{max-width:720px;margin:0 auto;padding:0 16px}
+header{background:var(--top);color:var(--topInk);padding:20px 0 26px;border-bottom:8px solid var(--blush)}
+h1{letter-spacing:-.5px;font-size:34px}h2{letter-spacing:-.3px}
+header p{margin:4px 0 0;opacity:.9;font-size:15px}
+h1{font-size:30px}
+.test{background:var(--blush);color:#2f3a2e;font-size:13px;font-weight:600;text-align:center;padding:6px 12px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.stat{background:light-dark(rgba(255,255,255,.45),rgba(255,255,255,.12));border-radius:12px;padding:8px 10px}
+.stat b{display:block;font-family:Gloock,Georgia,serif;font-size:26px;font-weight:400}
+.stat span{font-size:13px;opacity:.9}
+main section{display:none;padding:20px 0}
+main section.on{display:block}
+h2{font-size:24px;margin-bottom:4px}
+.sub{color:var(--soft);font-size:15px;margin:0 0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.grow{flex:1}
+label.f{display:block;margin-bottom:14px;font-weight:600}
+label.f small{display:block;font-weight:400;color:var(--soft);font-size:14px}
+input[type=number],input[type=text],select{width:100%;min-height:48px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--card);font-size:16px;margin-top:6px}
+.btn{min-height:48px;border-radius:99px;border:0;background:var(--accent);color:light-dark(#fff,#1b1f1a);font-weight:700;padding:0 18px}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.btn.wide{width:100%}
+.day{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 12px;margin-bottom:8px;width:100%;text-align:start;min-height:64px}
+.day .d{font-family:Gloock,Georgia,serif;font-weight:400;width:48px;height:48px;border-radius:50%;background:var(--chip);display:grid;place-items:center;flex:none;font-size:15px}
+.day .m{flex:1}
+.day .m small{display:block;color:var(--soft);font-size:13px}
+.tag{display:inline-block;font-size:12px;background:var(--chip);border-radius:99px;padding:2px 9px;margin:2px 4px 0 0}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;z-index:20}
+.sheet.on{display:flex}
+.sheet .in{background:var(--bg);width:100%;max-width:720px;margin:0 auto;border-radius:20px 20px 0 0;max-height:85vh;overflow:auto;padding:18px 16px 28px}
+.pick{width:100%;text-align:start;min-height:52px;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px 12px;margin-bottom:6px}
+.pick small{color:var(--soft)}
+.sec h3{font-size:18px;margin:16px 0 6px}
+.item{display:flex;align-items:center;gap:12px;padding:10px 4px;border-bottom:1px solid var(--line);min-height:52px}
+.item input{width:24px;height:24px;accent-color:var(--accent);flex:none}
+.item.done .nm{text-decoration:line-through;color:var(--soft)}
+.item .q{color:var(--soft);font-size:14px}
+.pin{width:96px!important;min-height:44px!important;margin:0!important;flex:none}
+.chips button{min-height:44px;border-radius:99px;border:1px solid var(--line);background:var(--card);padding:0 14px;font-weight:600}
+.chips button[aria-pressed=true]{background:var(--chip);border-color:var(--blush)}
+.rec summary{list-style:none;cursor:pointer;min-height:48px;display:flex;align-items:center;gap:8px}
+.rec summary::-webkit-details-marker{display:none}
+.rec summary::after{content:'+';margin-inline-start:auto;font-size:22px;color:var(--soft)}
+.rec[open] summary::after{content:'\2212'}
+.rec h4{font-family:Gloock,Georgia,serif;font-weight:400;font-size:18px;margin:14px 0 6px}
+.rec ul,.rec ol{margin:0;padding-inline-start:20px}.rec li{margin-bottom:6px}
+.x{border:0;background:none;color:var(--soft);min-width:44px;min-height:44px;font-size:20px}
+.bar{height:14px;background:var(--chip);border-radius:99px;overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;background:var(--go)}
+.bar.over i{background:var(--over)}
+.big{font-family:Gloock,Georgia,serif;font-weight:400;font-size:32px;font-weight:700}
+.note{font-size:14px;color:var(--warn)}
+.prep li{margin-bottom:8px}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);z-index:10}
+nav .wrap{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding:0}
+nav button{border:0;background:none;min-height:64px;font-size:13px;font-weight:600;color:var(--soft);padding:6px 2px}
+nav button svg{display:block;margin:0 auto 3px;width:24px;height:24px}
+nav button[aria-current=page]{color:var(--accent)}
+
+ #pv{position:fixed;inset:0;background:#fffdf9;color:#2f3a2e;z-index:40;overflow:auto;display:none;padding:16px}
+#pv.on{display:block}
+.pbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:16px;font-size:14px;color:#6c7568}
+.pcard{max-width:640px;margin:0 auto;border:3px solid #a8bfa1;border-radius:20px;padding:20px 22px;background:#fffdf9}
+.pcard h2{font-family:Gloock,Georgia,serif;font-weight:400;font-size:30px;margin:0 0 12px;color:#2f3a2e}
+.pcard .pd{display:flex;gap:14px;padding:10px 0;border-bottom:1px dashed #e9dfd2;font-size:19px}
+.pcard .pd b{font-family:Gloock,Georgia,serif;font-weight:400;width:52px;color:#6f8c6a}
+.pcard h3{font-family:Gloock,Georgia,serif;font-weight:400;font-size:20px;margin:16px 0 6px}
+.pcard .pl{display:flex;gap:10px;padding:5px 0;font-size:16px}.pcard .pl i{width:16px;height:16px;border:2px solid #a8bfa1;border-radius:4px;flex:none;margin-top:3px}
+@media print{body>*:not(#pv){display:none!important}#pv{position:static;display:block;padding:0}.pbar{display:none}.pcard{border-color:#a8bfa1}}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:99px;font-size:15px;display:none;z-index:30}
+@media (prefers-reduced-motion:no-preference){.sheet .in{animation:up .2s ease-out}@keyframes up{from{transform:translateY(30px);opacity:.6}}}
+</style>
+</head>
+<body>
+<div class="test">Test build. Not for sale yet.</div>
+<header><div class="wrap">
+  <h1>Big Family Meal Plan</h1>
+  <p id="hi">Plan the week, cook it once, shop the list.</p>
+  <div class="stats">
+    <div class="stat"><b id="sPeople">7</b><span>people fed</span></div>
+    <div class="stat"><b id="sMeals">0/7</b><span>dinners planned</span></div>
+    <div class="stat"><b id="sCost">$0</b><span>est. this week</span></div>
+  </div>
+</div></header>
+
+<main class="wrap">
+<section id="week">
+  <h2>This week's dinners</h2>
+  <p class="sub">Tap a day to pick a dinner. It's on the calendar, so nobody has to ask what's for dinner.</p>
+  <div class="row" style="margin-bottom:12px">
+    <button class="btn grow" id="fill">Fill my week</button>
+    <button class="btn ghost" id="copyWeek">Print for the fridge</button>
+  </div>
+  <div id="days"></div>
+  <h3 style="margin:20px 0 8px">Breakfasts this week</h3>
+  <p class="sub">Make-ahead, so mornings are grab and go.</p>
+  <div id="bfast"></div>
+  <button class="btn ghost wide" id="clearWeek" style="margin-top:14px">Start a new week</button>
+</section>
+
+<section id="prep">
+  <h2>Cook it once</h2>
+  <p class="sub">Cook each protein one time, get every dinner that uses it out of the same pan.</p>
+  <div id="prepOut"></div>
+</section>
+
+<section id="list">
+  <h2>Grocery list</h2>
+  <p class="sub">Built from your week and scaled to your family. Check things off as you shop.</p>
+  <div class="card">
+    <div class="row"><span class="grow">Estimated total</span><b id="lTotal">$0</b></div>
+    <div class="bar" id="lBar"><i style="width:0"></i></div>
+    <div class="row" style="font-size:14px;color:var(--soft)"><span class="grow" id="lLeft"></span><span id="lBudget"></span></div>
+    <p id="lPriced" style="font-size:14px;margin:8px 0 0"></p>
+    <button class="btn ghost wide" id="editP" style="margin-top:8px">Edit prices</button>
+    <p style="font-size:13px;color:var(--soft);margin:8px 0 0" id="lSrc"></p>
+  </div>
+  <div id="listOut"></div>
+  <div class="card">
+    <h3 style="font-size:18px;margin-bottom:6px">Add snacks, lunches, anything else</h3>
+    <form id="addForm" class="row">
+      <input type="text" id="addName" placeholder="Item, like granola bars" class="grow" aria-label="Item">
+      <input type="number" id="addPrice" placeholder="$" step="0.01" min="0" style="width:90px" aria-label="Price">
+      <button class="btn" type="submit">Add</button>
+    </form>
+  </div>
+  <div class="row">
+    <button class="btn ghost grow" id="copyList">Print or save list</button>
+    <button class="btn ghost grow" id="uncheck">Uncheck all</button>
+  </div>
+</section>
+
+<section id="budget">
+  <h2>Monthly budget</h2>
+  <p class="sub">What comes in, what goes out, and what's left. Groceries fill in from your plan.</p>
+  <div class="card">
+    <div class="row"><span class="grow">Left this month</span></div>
+    <div class="big" id="bLeft">$0</div>
+    <div class="bar" id="bBar"><i style="width:0"></i></div>
+    <div style="font-size:14px;color:var(--soft)" id="bLine"></div>
+  </div>
+  <h3 style="margin:16px 0 6px">Money in</h3>
+  <div id="incOut"></div>
+  <button class="btn ghost wide" data-add="inc">Add income</button>
+  <h3 style="margin:20px 0 6px">Bills and spending</h3>
+  <div id="billOut"></div>
+  <button class="btn ghost wide" data-add="bill">Add a bill</button>
+  <div class="card" style="margin-top:14px">
+    <div class="row"><span class="grow"><b>Groceries</b><br><small style="color:var(--soft)">Your weekly grocery budget x 4.33 weeks</small></span><b id="bGroc">$0</b></div>
+  </div>
+</section>
+
+<section id="recipes">
+  <h2>Recipes</h2>
+  <p class="sub">Every amount is already scaled for your family. Tap a recipe to open it.</p>
+  <div class="row chips" id="rFilter" style="margin-bottom:12px"></div>
+  <div id="rOut"></div>
+</section>
+
+<section id="setup">
+  <h2>Your family</h2>
+  <p class="sub">Everything scales from this. Most plans stop at a family of four. This one doesn't.</p>
+  <label class="f">How many people do you feed?<input type="number" id="people" min="1" max="20" inputmode="numeric"></label>
+  <label class="f">How many are teens or big eaters?<small>They count as more than one serving.</small><input type="number" id="teens" min="0" max="20" inputmode="numeric"></label>
+  <label class="f">A teen or big eater counts as<small>2 means they eat like two people. Change it to match your crew.</small><input type="number" id="teenX" min="1" max="3" step="0.25" inputmode="decimal"></label>
+  <label class="f">Weekly grocery budget<input type="number" id="weekBudget" min="0" step="1" inputmode="decimal"></label>
+  <div class="card"><b id="scaleLine"></b><div style="font-size:14px;color:var(--soft)">Each recipe scales from what it serves as written to your family's size, so your list is always the right amount.</div></div>
+</section>
+</main>
+
+<nav aria-label="Sections"><div class="wrap" id="navIn"></div></nav>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT"><div class="in">
+  <div class="row" style="margin-bottom:10px"><h2 class="grow" id="shT">Pick a dinner</h2><button class="x" id="shX" aria-label="Close">&times;</button></div>
+  <div id="shBody"></div>
+</div></div>
+<div id="pv" role="dialog" aria-modal="true" aria-label="Printable page"><div class="pbar"><button class="btn" id="pvPrint">Print</button><button class="btn ghost" id="pvClose">Close</button><span>On a phone, take a screenshot to save it.</span></div><div id="pvBody"></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+/* ---------- CONTENT: Ashley's real meals. ing = ingredients for sv servings (default 4). stock:1 = pantry staple, listed separately. prep = protein cooked once. steps = her method. ---------- */
+const MEALS=[
+ {id:'spaghetti',n:'Spaghetti',p:'beef',left:1,sv:11,side:'Makes enough for leftovers for lunches. Use 93/7 ground beef and Brami pasta for extra protein and no junk.',
+  ing:[{n:'Ground beef, 93/7',q:2.5,u:'lb',sec:'Meat',prep:'beef'},{n:'Jarred pasta sauce, any you like',q:3,u:'jars',sec:'Pantry'},{n:'Brami pasta noodles',q:1.5,u:'boxes',sec:'Pantry'},{n:'Garlic',q:2,u:'cloves',sec:'Produce'},
+   {n:'Onion powder',q:0,u:'to taste',sec:'Pantry',stock:1},{n:'Salt',q:0,u:'to taste',sec:'Pantry',stock:1},{n:'Black pepper',q:0,u:'to taste',sec:'Pantry',stock:1},{n:'Parsley',q:0,u:'to taste',sec:'Pantry',stock:1},{n:'Oregano',q:0,u:'to taste',sec:'Pantry',stock:1}],
+  steps:['Brown 2 to 3 lbs of 93/7 ground beef with 2 cloves of fresh garlic.','Season with onion powder, salt, pepper, parsley and oregano.','Add the sauce. Up to 3 jars, or 4 depending on how saucy you like it. Let it simmer.','Cook the Brami noodles while the sauce simmers. A box and a half feeds a family of seven with some left for lunches.']},
+ {id:'meatballs',n:'Barbecue meatballs',p:'other',side:'Frozen meatballs in barbecue sauce, in the crockpot or on the stovetop. Instant mashed potatoes and a jar of green beans or corn, whatever vegetable your family likes.',sv:11,
+  ing:[{n:'Frozen meatballs',q:2,u:'bags',sec:'Frozen'},{n:'Barbecue sauce, large (we like Sweet Baby Ray\'s, any works)',q:2,u:'bottles',sec:'Pantry'},{n:'Instant mashed potatoes',q:0,u:'enough for everyone',sec:'Pantry'},{n:'Jarred green beans or corn',q:0,u:'enough for everyone',sec:'Pantry'}],
+  steps:['Put the frozen meatballs and barbecue sauce in the crockpot, or heat them on the stovetop.','Make the instant mashed potatoes.','Heat the green beans or corn, whatever vegetable your family likes.']},
+ {id:'hhelper',n:'Homemade hamburger helper',p:'beef',sv:11,side:'',
+  ing:[{n:'Ground beef, 93/7',q:2,u:'lb',sec:'Meat',prep:'beef'},{n:'Yellow onion',q:1,u:'',sec:'Produce'},{n:'Tomato paste',q:4,u:'heaping Tbsp',sec:'Pantry'},{n:'Beef broth',q:6,u:'cups',sec:'Pantry'},{n:'Protein elbow macaroni',q:2,u:'cups',sec:'Pantry'},{n:'Shredded cheddar cheese',q:4,u:'cups',sec:'Dairy and eggs'},
+   {n:'Garlic powder',q:1,u:'tsp',sec:'Pantry',stock:1},{n:'Chili powder',q:1,u:'tsp',sec:'Pantry',stock:1},{n:'Salt',q:0,u:'to taste',sec:'Pantry',stock:1},{n:'Black pepper',q:0,u:'to taste',sec:'Pantry',stock:1}],
+  steps:['This is the recipe doubled for a big family. Brown the ground beef with the chopped onion in a big pot and spoon off the extra grease.','Stir in the tomato paste, garlic powder and chili powder, then pour in the broth and bring it to a boil.','Add the protein macaroni, turn it down to a simmer and cook about 13 to 15 minutes, stirring now and then, until the noodles are soft and most of the liquid is gone.','Turn off the heat, stir in the cheddar, add salt and pepper, and let it sit a couple of minutes before serving.']},
+ {id:'panini',n:'Burger paninis with special sauce',p:'beef',sv:11,fresh:'Patties cooked fresh tonight',side:'Patty melt style: caramelized onions, cheese and the special sauce on toasted bread. The sauce can be made days ahead.',
+  ing:[{n:'Ground beef, 93/7',q:3,u:'lb',sec:'Meat'},{n:'Yellow onions, large',q:4,u:'',sec:'Produce'},{n:'Sourdough or rye bread',q:20,u:'slices',sec:'Bread and bakery'},{n:'Swiss or Monterey Jack cheese',q:20,u:'slices',sec:'Dairy and eggs'},{n:'Butter',q:12,u:'Tbsp',sec:'Dairy and eggs'},
+   {n:'Mayonnaise',q:1,u:'cup',sec:'Pantry'},{n:'Ketchup',q:0.5,u:'cup',sec:'Pantry',stock:1},{n:'Pickle relish',q:4,u:'Tbsp',sec:'Pantry'},{n:'Yellow mustard',q:2,u:'heaping Tbsp',sec:'Pantry',stock:1},
+   {n:'Oil',q:4,u:'Tbsp',sec:'Pantry',stock:1},{n:'White vinegar',q:2,u:'tsp',sec:'Pantry',stock:1},{n:'Garlic powder',q:2,u:'tsp',sec:'Pantry',stock:1},{n:'Paprika',q:1,u:'tsp',sec:'Pantry',stock:1},{n:'Salt',q:0,u:'to taste',sec:'Pantry',stock:1},{n:'Black pepper',q:0,u:'to taste',sec:'Pantry',stock:1}],
+  steps:['This is the recipe doubled for a big family: 10 sandwiches.','Special sauce: stir together the mayo, ketchup, relish, mustard, vinegar, garlic powder, paprika, salt and pepper. Make it ahead if you can.','Slice the onions thin and cook them low and slow in 2 Tbsp of the butter and the oil, 20 to 25 minutes, until deep golden. Add a splash of water if they get dry.','Split the beef into 10 thin patties about the size of a slice of bread, season both sides, and sear 3 to 4 minutes, flipping once.','Butter one side of each slice of bread. Build it butter side out: bread, cheese, patty, onions, sauce, cheese, bread.','Toast in a pan or panini press over medium-low until golden on both sides and the cheese melts.']},
+ {id:'chili',n:'Chili',p:'beef',sv:11,side:'No beans in ours, but add them if your family likes them. Makes a big pot, about 24 cups.',
+  ing:[{n:'Ground beef, 93/7',q:2.5,u:'lb',sec:'Meat',prep:'beef'},{n:'Mild ground pork sausage',q:2,u:'lb',sec:'Meat'},{n:'Bacon',q:0.25,u:'lb',sec:'Meat'},{n:'Yellow onion, large',q:1,u:'',sec:'Produce'},{n:'Green bell peppers',q:6,u:'',sec:'Produce'},{n:'Celery',q:1,u:'stalk',sec:'Produce'},{n:'Diced carrots',q:1.5,u:'cups',sec:'Produce'},
+   {n:'Mild chili seasoning',q:2,u:'packets (1.25 oz)',sec:'Pantry'},{n:'Rotel, mild',q:1,u:'can',sec:'Pantry'},{n:'Tomato paste',q:1,u:'can (6 oz)',sec:'Pantry'},{n:'Petite diced tomatoes',q:1,u:'can (14 oz)',sec:'Pantry'},{n:'Beans, optional',q:0,u:'if your family likes them',sec:'Pantry'},
+   {n:'Dark cocoa powder',q:1,u:'Tbsp',sec:'Pantry',stock:1}],
+  steps:['Brown the beef, sausage and chopped bacon in a big pot and drain the grease.','Add the onion, chili seasoning and cocoa and cook a few minutes.','Stir in the Rotel, tomato paste, bell peppers, celery, diced tomatoes (juice and all) and carrots. Add beans now if you use them.','Cover and simmer on low for a few hours. Crockpot works too, just brown the meat first. Instant Pot: add 2 cups of water and cook 45 minutes, natural release.']},
+ {id:'crockspag',n:'Crockpot spaghetti',p:'beef',sv:11,side:'Set it in the morning, dinner is ready when you walk in.',
+  ing:[{n:'Ground beef, 93/7',q:4,u:'lb',sec:'Meat',prep:'beef'},{n:'Yellow onion',q:2,u:'',sec:'Produce'},{n:'Garlic',q:12,u:'cloves',sec:'Produce'},{n:'Marinara sauce',q:2,u:'jars (26 oz)',sec:'Pantry'},{n:'Fire-roasted diced tomatoes',q:2,u:'cans (15 oz)',sec:'Pantry'},{n:'Protein spaghetti',q:16,u:'oz',sec:'Pantry'},{n:'Shredded mozzarella',q:3,u:'cups',sec:'Dairy and eggs'},{n:'Grated Parmesan, optional',q:0,u:'for topping',sec:'Dairy and eggs'},
+   {n:'Italian seasoning',q:2,u:'tsp',sec:'Pantry',stock:1},{n:'Balsamic vinegar',q:4,u:'tsp',sec:'Pantry',stock:1},{n:'Dried thyme',q:1,u:'tsp',sec:'Pantry',stock:1},{n:'Dried basil',q:1,u:'tsp',sec:'Pantry',stock:1},{n:'Oregano',q:1,u:'tsp',sec:'Pantry',stock:1},{n:'Kosher salt',q:1,u:'tsp',sec:'Pantry',stock:1},{n:'Black pepper',q:0.5,u:'tsp',sec:'Pantry',stock:1},{n:'Sugar',q:0,u:'a pinch',sec:'Pantry',stock:1}],
+  steps:['This is the recipe doubled for a big family. It will not all fit in one crockpot, so split it between two.','Brown the beef with the onion and drain it.','Stir in the garlic, marinara, tomatoes, 1 cup of water, the seasonings, balsamic vinegar and a pinch of sugar.','Split the meat sauce between the two crockpots, break the dry protein spaghetti into thirds and stir it in so it is coated. Top with mozzarella.','Cover and cook on low about 4 hours. Check the noodles around 3 hours.','Long day? Cook just the sauce on low 4 to 8 hours, then stir in the noodles and cheese and cook on high 30 to 40 minutes.']},
+ {id:'lasagna',n:'Lasagna',p:'beef',sv:11,side:'One full 9x13 pan.',
+  ing:[{n:'Protein lasagna noodles',q:9,u:'noodles',sec:'Pantry'},{n:'Bulk Italian sausage',q:1.25,u:'lb',sec:'Meat'},{n:'Ground beef, 93/7',q:0.75,u:'lb',sec:'Meat'},{n:'Yellow onion',q:1,u:'',sec:'Produce'},{n:'Garlic',q:3,u:'cloves',sec:'Produce'},{n:'Fresh parsley',q:1,u:'bunch',sec:'Produce'},
+   {n:'Crushed tomatoes',q:1,u:'can (28 oz)',sec:'Pantry'},{n:'Crushed tomatoes',q:1,u:'can (15 oz)',sec:'Pantry'},{n:'Tomato paste',q:2,u:'cans (6 oz)',sec:'Pantry'},
+   {n:'Ricotta',q:1,u:'carton (15 oz)',sec:'Dairy and eggs'},{n:'Eggs',q:1,u:'',sec:'Dairy and eggs',stock:1},{n:'Shredded part-skim mozzarella',q:4,u:'cups',sec:'Dairy and eggs'},{n:'Grated Parmesan',q:0.75,u:'cup',sec:'Dairy and eggs'},
+   {n:'Sugar',q:2,u:'Tbsp',sec:'Pantry',stock:1},{n:'Dried basil',q:2,u:'tsp',sec:'Pantry',stock:1},{n:'Fennel seed',q:0.75,u:'tsp',sec:'Pantry',stock:1},{n:'Salt',q:0.75,u:'tsp',sec:'Pantry',stock:1},{n:'Black pepper',q:0.25,u:'tsp',sec:'Pantry',stock:1}],
+  steps:['Heat the oven to 375. Boil the protein lasagna noodles until just tender and drain.','Brown the sausage, beef and onion in a big pot, breaking it up. Add the garlic for a minute, then drain.','Stir in both cans of crushed tomatoes, the tomato paste, 2/3 cup water, sugar, most of the parsley, basil, fennel, salt and pepper. Bring to a boil, then simmer uncovered about 30 minutes.','Mix the ricotta with the egg, the rest of the parsley and a pinch of salt.','In a 9x13: 2 cups of sauce, 3 noodles, a third of the ricotta, 1 cup mozzarella and 2 Tbsp Parmesan. Repeat twice, then top with the rest of the sauce and cheese.','Cover and bake 25 minutes, uncover and bake 25 more until bubbly. Let it sit 15 minutes before cutting.']},
+ {id:'pasta',n:'Pastalaya',p:'chicken',sv:11,side:'Chicken, sausage, vegetables and penne. Use protein pasta to up the protein.',
+  ing:[{n:'Andouille sausage',q:1,u:'lb',sec:'Meat'},{n:'Boneless skinless chicken breast',q:3,u:'lb',sec:'Meat',prep:'chicken'},
+   {n:'Yellow onion',q:1,u:'',sec:'Produce'},{n:'Green onions',q:2,u:'',sec:'Produce'},{n:'Celery',q:3,u:'ribs',sec:'Produce'},{n:'Green bell peppers',q:2,u:'',sec:'Produce'},{n:'Garlic (or jarred minced garlic)',q:4,u:'cloves',sec:'Produce'},
+   {n:'Petite diced tomatoes',q:2,u:'cans (14.5 oz)',sec:'Pantry'},{n:'Low-sodium chicken broth',q:5,u:'cups',sec:'Pantry'},{n:'Protein penne pasta',q:1,u:'lb',sec:'Pantry'},
+   {n:'Vegetable oil',q:4,u:'Tbsp',sec:'Pantry',stock:1},{n:'Dried basil',q:1,u:'tsp',sec:'Pantry',stock:1},{n:'Cajun seasoning',q:1,u:'tsp',sec:'Pantry',stock:1},{n:'Kosher salt',q:2,u:'tsp',sec:'Pantry',stock:1},{n:'Black pepper',q:1,u:'tsp',sec:'Pantry',stock:1},{n:'Cayenne pepper, optional',q:0.5,u:'tsp',sec:'Pantry',stock:1}],
+  steps:['This is how I make it for a family of seven. Brown the chicken and the sausage in your biggest pot with the oil.','Add the onion, green onions, celery, bell pepper and garlic and cook until soft.','Stir in the seasonings, tomatoes, broth, a cup of water and the protein penne.','Cover and simmer about 11 minutes, until the pasta is done. Stir it once or twice.']},
+ {id:'mozzbake',n:'Mozzarella chicken bake',p:'chicken',sv:11,side:'Baked in the oven with Rotel tomatoes. Pair with baked or mashed potatoes and a vegetable, whatever your family\'s favorite is.',
+  ing:[{n:'Boneless skinless chicken breasts',q:8,u:'',sec:'Meat',prep:'chicken'},{n:'Rotel tomatoes',q:2,u:'cans',sec:'Pantry'},{n:'Balsamic vinaigrette',q:4,u:'Tbsp',sec:'Pantry'},{n:'Shredded mozzarella',q:3,u:'cups',sec:'Dairy and eggs'},{n:'Butter',q:4,u:'Tbsp',sec:'Dairy and eggs'},{n:'Garlic',q:14,u:'cloves',sec:'Produce'},{n:'Fresh basil',q:4,u:'Tbsp chopped',sec:'Produce'},
+   {n:'Potatoes for baking or mashing',q:0,u:'enough for everyone',sec:'Produce'},{n:'Vegetable your family likes',q:0,u:'enough for everyone',sec:'Produce'},
+   {n:'Olive oil',q:2,u:'Tbsp',sec:'Pantry',stock:1},{n:'White wine vinegar',q:2,u:'Tbsp',sec:'Pantry',stock:1},{n:'Honey',q:2,u:'Tbsp',sec:'Pantry',stock:1},{n:'Italian seasoning',q:1,u:'tsp',sec:'Pantry',stock:1},{n:'Red pepper flakes',q:0.5,u:'tsp',sec:'Pantry',stock:1},{n:'Onion powder',q:1,u:'tsp',sec:'Pantry',stock:1},{n:'Dried thyme',q:1,u:'tsp',sec:'Pantry',stock:1},{n:'Salt',q:2,u:'tsp',sec:'Pantry',stock:1},{n:'Black pepper',q:1,u:'tsp',sec:'Pantry',stock:1}],
+  steps:['This is the recipe doubled for a big family. Heat the oven to 425.','Put the chicken in a zip bag with the olive oil, white wine vinegar, 6 cloves of the garlic, red pepper flakes, Italian seasoning, salt and pepper. Let it sit 10 to 15 minutes.','In a big baking dish, stir together the 2 cans of Rotel, balsamic vinaigrette, melted butter, honey, the rest of the garlic, basil, onion powder and thyme. Push it to the sides and lay the chicken in the middle.','Bake uncovered 18 to 22 minutes, until the chicken is almost done.','Top with the mozzarella and broil a couple of minutes until it melts. Serve with baked or mashed potatoes and a vegetable.']},
+ {id:'enchiladas',n:'Chicken enchiladas',p:'chicken',sv:11,side:'Same recipe as the beef enchiladas, made with chicken. Use the chicken you cooked once.',
+  ing:[{n:'Boneless skinless chicken breast',q:3,u:'lb',sec:'Meat',prep:'chicken'},{n:'Red enchilada sauce',q:2,u:'cans (15 oz)',sec:'Pantry'},{n:'White onion, small',q:2,u:'',sec:'Produce'},{n:'Garlic',q:8,u:'cloves',sec:'Produce'},{n:'Pinto beans',q:2,u:'cans (15 oz)',sec:'Pantry'},{n:'Diced green chiles',q:2,u:'cans (4 oz)',sec:'Pantry'},{n:'Large flour tortillas',q:16,u:'',sec:'Bread and bakery'},{n:'Shredded Mexican-blend cheese',q:6,u:'cups',sec:'Dairy and eggs'},
+   {n:'Olive oil',q:2,u:'Tbsp',sec:'Pantry',stock:1},{n:'Ground cumin',q:2,u:'tsp',sec:'Pantry',stock:1},{n:'Salt',q:0,u:'to taste',sec:'Pantry',stock:1},{n:'Black pepper',q:0,u:'to taste',sec:'Pantry',stock:1}],
+  steps:['This is the recipe doubled for a big family, so you need two 9x13 pans. Heat the oven to 350.','Cook the onion and garlic in the oil for a few minutes.','Add the cooked, shredded chicken and the cumin and stir until it is hot.','Stir in the beans and green chiles, then add salt and pepper.','Spread a little sauce in the bottom of each pan. Fill each tortilla with a spoon of sauce, the filling and some cheese, roll it up and lay it seam side down.','Pour the rest of the sauce over the top, sprinkle on the rest of the cheese, and bake uncovered for 20 minutes.']},
+ {id:'enchbeef',n:'Beef enchiladas',p:'beef',sv:11,side:'Same recipe as the chicken enchiladas, made with ground beef. Switch it up week to week.',
+  ing:[{n:'Ground beef, 93/7',q:3,u:'lb',sec:'Meat',prep:'beef'},{n:'Red enchilada sauce',q:2,u:'cans (15 oz)',sec:'Pantry'},{n:'White onion, small',q:2,u:'',sec:'Produce'},{n:'Garlic',q:8,u:'cloves',sec:'Produce'},{n:'Pinto beans',q:2,u:'cans (15 oz)',sec:'Pantry'},{n:'Diced green chiles',q:2,u:'cans (4 oz)',sec:'Pantry'},{n:'Large flour tortillas',q:16,u:'',sec:'Bread and bakery'},{n:'Shredded Mexican-blend cheese',q:6,u:'cups',sec:'Dairy and eggs'},
+   {n:'Olive oil',q:2,u:'Tbsp',sec:'Pantry',stock:1},{n:'Ground cumin',q:2,u:'tsp',sec:'Pantry',stock:1},{n:'Salt',q:0,u:'to taste',sec:'Pantry',stock:1},{n:'Black pepper',q:0,u:'to taste',sec:'Pantry',stock:1}],
+  steps:['This is the recipe doubled for a big family, so you need two 9x13 pans. Heat the oven to 350.','Cook the onion and garlic in the oil for a few minutes.','Add the ground beef and cumin and cook until browned.','Stir in the beans and green chiles, then add salt and pepper.','Spread a little sauce in the bottom of each pan. Fill each tortilla with a spoon of sauce, the filling and some cheese, roll it up and lay it seam side down.','Pour the rest of the sauce over the top, sprinkle on the rest of the cheese, and bake uncovered for 20 minutes.']},
+ {id:'butterchx',n:'Butter chicken and noodles',p:'chicken',sv:11,side:'One pan, about 30 minutes.',
+  ing:[{n:'Boneless skinless chicken breasts',q:5,u:'',sec:'Meat',prep:'chicken'},{n:'Garlic',q:3,u:'cloves',sec:'Produce'},{n:'Chicken broth',q:3,u:'cups',sec:'Pantry'},{n:'Heavy cream',q:1,u:'cups',sec:'Dairy and eggs'},{n:'Egg noodles or protein penne',q:16,u:'oz',sec:'Pantry'},{n:'Butter',q:6,u:'Tbsp',sec:'Dairy and eggs'},{n:'Grated Parmesan',q:0.5,u:'cup',sec:'Dairy and eggs'},{n:'Fresh parsley, optional',q:1,u:'bunch',sec:'Produce'},
+   {n:'Olive oil',q:4,u:'Tbsp',sec:'Pantry',stock:1},{n:'Salt',q:0,u:'to taste',sec:'Pantry',stock:1},{n:'Black pepper',q:0,u:'to taste',sec:'Pantry',stock:1}],
+  steps:['This is how I make it for a family of seven. Use your biggest skillet or do the chicken in two batches.','Season the chicken with salt and pepper and sear it in the olive oil over medium heat, 5 to 6 minutes a side, until golden and cooked through. Set it aside.','In the same pan, cook the garlic for a minute, then add the broth and cream and bring it to a simmer.','Add the egg noodles or protein penne, cover, and cook 8 to 10 minutes, stirring now and then, until the pasta is done.','Stir in the butter and Parmesan, put the chicken back in to warm up, and top with parsley if you want.']},
+ {id:'lemonchx',n:'Lemon garlic butter chicken',p:'chicken',rice:1,sv:11,side:'One pan, about 20 minutes. With rice or potatoes, vegetables and a salad.',
+  ing:[{n:'Boneless skinless chicken breast',q:2,u:'lb',sec:'Meat',prep:'chicken'},{n:'Butter, unsalted',q:1,u:'cup',sec:'Dairy and eggs'},{n:'Lemons',q:2,u:'',sec:'Produce'},{n:'Asparagus or green beans',q:2,u:'lb',sec:'Produce'},{n:'Fresh parsley',q:1,u:'bunch',sec:'Produce'},{n:'Minced garlic',q:4,u:'tsp',sec:'Produce'},{n:'Low-sodium chicken broth',q:1,u:'cups',sec:'Pantry'},
+   {n:'Rice or potatoes',q:0,u:'enough for everyone',sec:'Pantry'},{n:'Salad',q:0,u:'enough for everyone',sec:'Produce'},
+   {n:'Sriracha, optional',q:2,u:'Tbsp',sec:'Pantry',stock:1},{n:'Kosher salt',q:2,u:'tsp',sec:'Pantry',stock:1},{n:'Onion powder',q:2,u:'tsp',sec:'Pantry',stock:1},{n:'Garlic powder',q:2,u:'tsp',sec:'Pantry',stock:1},{n:'Black pepper',q:1,u:'tsp',sec:'Pantry',stock:1},{n:'Olive oil',q:2,u:'tsp',sec:'Pantry',stock:1},{n:'Italian seasoning',q:2,u:'tsp',sec:'Pantry',stock:1}],
+  steps:['This is the recipe doubled for a big family. Use the rice you made ahead.','Cut the chicken into bite-size pieces and toss with the salt, onion powder, garlic powder and pepper.','Melt half the butter with the olive oil over medium-low heat and brown the chicken on all sides. Add half the garlic and the Italian seasoning for 30 seconds, then take the chicken out.','Turn the heat up, add the rest of the garlic and pour in the broth, scraping up the bits. Stir in the rest of the butter, the juice of the lemons (about 4 Tbsp) and the sriracha if you want some heat.','Add the asparagus or green beans and cook until they are as tender as you like. Put the chicken back in for a minute, then top with parsley and lemon slices.']},
+ {id:'crackchx',n:'Crack chicken sandwiches',p:'chicken',sv:11,left:1,fresh:'Crockpot does the work, extras for the week',side:'Made in the crockpot with a whole 5 lb pack of chicken, so there are extras for lunches all week.',
+  ing:[{n:'Boneless skinless chicken breast',q:5,u:'lb',sec:'Meat'},{n:'Cream cheese',q:4,u:'blocks (8 oz)',sec:'Dairy and eggs'},{n:'Ranch seasoning',q:4,u:'packets (1 oz)',sec:'Pantry'},{n:'Shredded cheddar cheese',q:4,u:'cups',sec:'Dairy and eggs'},{n:'Bacon',q:24,u:'slices',sec:'Meat'},{n:'Green onions',q:1,u:'bunch',sec:'Produce'},{n:'Hamburger or brioche buns',q:16,u:'',sec:'Bread and bakery'}],
+  steps:['Put the whole 5 lb pack of chicken in the crockpot with the cream cheese and ranch seasoning on top.','Cook on low until the chicken shreds easily, then shred it right in the crockpot.','Stir in the cheddar, the cooked crumbled bacon and the green onions.','Toast the buns and pile it on. Save the extras for lunches all week.']},
+ {id:'bfd',n:'Breakfast for dinner',p:'other',sv:11,side:'Always a favorite. Eggs, bacon, sausage links and waffles or pancakes. Protein mix and half egg whites add protein with fewer calories.',
+  ing:[{n:'Eggs',q:12,u:'',sec:'Dairy and eggs'},{n:'Liquid egg whites',q:1.5,u:'cups',sec:'Dairy and eggs'},{n:'Bacon',q:2,u:'packs',sec:'Meat'},{n:'Sausage links',q:2,u:'packs',sec:'Meat'},{n:'Protein waffle and pancake mix (Kodiak is our favorite, generic works)',q:0,u:'enough for everyone',sec:'Pantry'},{n:'Syrup',q:0,u:'enough for everyone',sec:'Pantry',stock:1}],
+  steps:['Cook the bacon and sausage links.','Scramble 18 to 24 eggs worth, half and half: about 12 whole eggs plus 1 1/2 cups of egg whites, for more protein and fewer calories.','Make waffles or pancakes with the protein mix.']},
+ {id:'grilled',n:'Grilled cheese and tomato soup',p:'other',sv:11,side:'Easy, standard, and everybody eats it. About 14 sandwiches.',
+  ing:[{n:'Sandwich bread',q:2,u:'loaves',sec:'Bread and bakery'},{n:'Sliced cheese, American or cheddar',q:28,u:'slices',sec:'Dairy and eggs'},{n:'Butter',q:2,u:'sticks',sec:'Dairy and eggs'},{n:'Condensed tomato soup',q:6,u:'cans (10.75 oz)',sec:'Pantry'},{n:'Milk or water for the soup',q:0,u:'1 can per can of soup',sec:'Dairy and eggs',stock:1}],
+  steps:['Heat the tomato soup on the stove, adding one can of milk or water for each can of soup.','Butter the outside of each slice of bread. Put 2 slices of cheese between 2 slices of bread, butter side out.','Cook in a skillet or on a griddle over medium-low until golden on both sides and the cheese melts. A griddle does more at once.','Cut and serve with the soup for dipping.']}
+,
+ {id:'leftovers',n:'Leftovers night',p:'other',noauto:1,side:'Clean out the fridge. Nothing to cook, nothing to buy.',ing:[],steps:['Pull every leftover out of the fridge and set it on the counter.','Everybody makes a plate. Heat and eat.']}
+];
+const BREAKFASTS=[
+ {id:'burritos',n:'Frozen breakfast burritos',sv:11,side:'Made ahead and frozen, 24 burritos at a time. Some with bacon, some with sausage, so every kid gets their favorite. Grab one, microwave, out the door.',
+  ing:[{n:'Frozen shredded hash browns',q:6,u:'cups',sec:'Frozen'},{n:'Breakfast sausage links and/or bacon',q:24,u:'links or slices, split however your kids like',sec:'Meat'},{n:'Eggs',q:24,u:'',sec:'Dairy and eggs'},{n:'Half and half',q:1,u:'cup',sec:'Dairy and eggs'},{n:'Flour tortillas, 8 inch',q:24,u:'',sec:'Bread and bakery'},{n:'Shredded cheddar cheese',q:3,u:'cups',sec:'Dairy and eggs'},{n:'Shredded Monterey Jack',q:3,u:'cups',sec:'Dairy and eggs'},{n:'Fresh cilantro',q:1,u:'bunch',sec:'Produce'},
+   {n:'Olive oil',q:6,u:'Tbsp',sec:'Pantry',stock:1},{n:'Salt',q:0,u:'to taste',sec:'Pantry',stock:1},{n:'Black pepper',q:0,u:'to taste',sec:'Pantry',stock:1},{n:'Plastic wrap and foil',q:0,u:'for wrapping',sec:'Other',stock:1}],
+  steps:['This is the recipe tripled: 24 burritos.','Cook the shredded hash browns until golden and set aside.','Make some with sausage and some with bacon, whatever each kid likes. Take the sausage out of the casings, brown and crumble it in the oil, and drain. Cook the bacon and crumble it.','Add the beaten eggs and stir until almost set, then add the half and half, salt and pepper and cook until done.','Warm the tortillas. Fill each with hash browns, sausage or bacon, eggs, both cheeses and cilantro. Fold in the sides and roll tight.','To freeze: wrap each one in plastic wrap, then foil. Label and date. Good for about a month.','To reheat: take off the foil and plastic, wrap in a damp paper towel and microwave 4 to 6 minutes, turning halfway. Or bake in foil at 400 for 25 to 30 minutes.']},
+ {id:'oats',n:'Overnight oats',sv:2,side:'Mix the night before, grab from the fridge in the morning. Each kid picks their own flavor. Add their mix-ins to your list.',
+  ing:[{n:'Quick or rolled oats',q:1,u:'cups',sec:'Pantry'},{n:'Chia seeds',q:1,u:'Tbsp',sec:'Pantry'},{n:'Plain Greek yogurt',q:0.5,u:'cup',sec:'Dairy and eggs'},{n:'Milk',q:1,u:'cups',sec:'Dairy and eggs'},{n:'Maple syrup or honey',q:2,u:'Tbsp',sec:'Pantry',stock:1},{n:'Vanilla extract',q:1,u:'tsp',sec:'Pantry',stock:1}],
+  steps:['Stir the oats, chia, Greek yogurt, milk, vanilla and maple syrup or honey together in jars or a big container.','Stir in any flavor mix-ins now. Save anything crunchy for the morning.','Cover and refrigerate overnight, or at least 2 hours.','In the morning, stir, add a splash of milk if it is too thick, and top it. Eat cold or microwave 30 to 60 seconds.','Let each kid pick a flavor when you make them. Add-ins per 2 servings: Snickers (2 Tbsp peanut butter, 1 Tbsp chopped peanuts, 1 Tbsp mini chocolate chips). PB&J (2 Tbsp peanut butter, 2 Tbsp jam). Chocolate protein (1/4 cup chocolate protein powder, 2 Tbsp mini chocolate chips, 1/4 cup extra milk). Lemon blueberry (1/2 cup mashed blueberries, 2 tsp lemon zest). Vanilla latte (swap 1/2 cup of the milk for coffee). Apple pie (1/2 cup shredded apple, 1/2 tsp cinnamon, 2 Tbsp slivered almonds). Strawberry banana (1 mashed banana, 4 diced strawberries). Banana cream pie (1 banana, 2 to 4 crushed vanilla wafers).']},
+ {id:'scramble',n:'Breakfast egg casserole',sv:11,side:'One 9x13 pan. Put it together the night before, bake it in the morning.',
+  ing:[{n:'Eggs',q:20,u:'',sec:'Dairy and eggs'},{n:'Breakfast sausage',q:1,u:'pack',sec:'Meat'},{n:'Frozen shredded hash browns',q:1,u:'bag',sec:'Frozen'},{n:'Green bell peppers',q:2,u:'',sec:'Produce'},{n:'Shredded Mexican cheese',q:1,u:'cup, plus more for the top',sec:'Dairy and eggs'},
+   {n:'Cooking spray',q:0,u:'for the pan',sec:'Pantry',stock:1},{n:'Salt',q:0,u:'to taste',sec:'Pantry',stock:1},{n:'Black pepper',q:0,u:'to taste',sec:'Pantry',stock:1}],
+  steps:['Brown the sausage and drain it.','Whisk the 20 eggs together with salt and pepper.','Add in the browned sausage, the bag of shredded potatoes, the 2 green peppers chopped, and 1 cup of Mexican cheese.','Spray a 9x13 pan and pour it all in. Cover and let it sit in the fridge overnight.','In the morning, top with more cheese and bake at 350 for 50 minutes.']},
+ {id:'yogurt',n:'Yogurt and granola',sv:1,side:'Light Greek yogurt and protein granola, whatever brand you like. A 32 oz tub is about 4 cups.',
+  ing:[{n:'Light Greek yogurt',q:0.75,u:'cups',sec:'Dairy and eggs'},{n:'Protein granola, any brand',q:0.25,u:'cups',sec:'Pantry'}],
+  steps:['Scoop about 3/4 cup of light Greek yogurt into a bowl or cup.','Top with about 1/4 cup of protein granola right before eating so it stays crunchy.']}
+];
+/* price per unit, keyed by ingredient name. Filled from national average prices; she can edit any. */
+/* Starting prices: Walmart.com, Dec 2026 (chicken breast per lb: U.S. average, BLS Nov 2026). Keyed 'ingredient|unit', price per that unit = what you use. Refresh every season. */
+const PRICES_SRC='Walmart.com prices, December 2026';
+const PRICES={
+ 'Andouille sausage|lb':4.71,
+ 'Asparagus or green beans|lb':7.17,
+ 'Bacon|lb':4.24,
+ 'Bacon|packs':4.24,
+ 'Bacon|slices':0.27,
+ 'Balsamic vinaigrette|Tbsp':0.07,
+ 'Barbecue sauce, large (we like Sweet Baby Ray\'s, any works)|bottles':4.16,
+ 'Beef broth|cups':0.38,
+ 'Boneless skinless chicken breast|lb':4.02,
+ 'Brami pasta noodles|boxes':3.24,
+ 'Breakfast sausage links and/or bacon|links or slices, split however your kids like':0.59,
+ 'Breakfast sausage|pack':3.12,
+ 'Bulk Italian sausage|lb':5.83,
+ 'Butter, unsalted|cup':1.24,
+ 'Butter|Tbsp':0.08,
+ 'Butter|sticks':0.62,
+ 'Chia seeds|Tbsp':0.19,
+ 'Chicken broth|cups':0.38,
+ 'Low-sodium chicken broth|cups':0.39,
+ 'Condensed tomato soup|cans (10.75 oz)':0.86,
+ 'Cream cheese|blocks (8 oz)':1.56,
+ 'Crushed tomatoes|can (28 oz)':1.57,
+ 'Diced carrots|cups':0.77,
+ 'Diced green chiles|cans (4 oz)':1.72,
+ 'Egg noodles or protein penne|oz':0.11,
+ 'Eggs|':0.16,
+ 'Fire-roasted diced tomatoes|cans (15 oz)':1.48,
+ 'Flour tortillas, 8 inch|':0.2,
+ 'Large flour tortillas|':0.27,
+ 'Fresh cilantro|bunch':0.93,
+ 'Fresh parsley|bunch':1.07,
+ 'Fresh parsley, optional|bunch':1.07,
+ 'Frozen meatballs|bags':8.97,
+ 'Frozen shredded hash browns|bag':3.47,
+ 'Frozen shredded hash browns|cups':0.58,
+ 'Garlic|cloves':0.05,'Garlic (or jarred minced garlic)|cloves':0.05,
+ 'Minced garlic|tsp':0.05,
+ 'Grated Parmesan|cup':1.19,
+ 'Green bell peppers|':1.12,
+ 'Green onions|':0.16,
+ 'Green onions|bunch':1.1,
+ 'Ground beef, 93/7|lb':7.77,
+ 'Half and half|cup':0.64,
+ 'Hamburger or brioche buns|':0.19,
+ 'Heavy cream|cups':1.21,
+ 'Jarred pasta sauce, any you like|jars':2.53,
+ 'Marinara sauce|jars (26 oz)':2.53,
+ 'Lemons|':0.68,
+ 'Light Greek yogurt|cups':1.37,
+ 'Liquid egg whites|cups':1.22,
+ 'Mayonnaise|cup':0.79,
+ 'Mild chili seasoning|packets (1.25 oz)':1.46,
+ 'Mild ground pork sausage|lb':3.74,
+ 'Milk|cups':0.23,
+ 'Petite diced tomatoes|cans (14.5 oz)':0.96,
+ 'Petite diced tomatoes|can (14 oz)':0.96,
+ 'Pickle relish|Tbsp':0.08,
+ 'Pinto beans|cans (15 oz)':1.13,
+ 'Plain Greek yogurt|cup':0.82,
+ 'Protein granola, any brand|cups':1.41,
+ 'Protein penne pasta|lb':3.18,
+ 'Protein spaghetti|oz':0.2,
+ 'Quick or rolled oats|cups':0.3,
+ 'Ranch seasoning|packets (1 oz)':2.12,
+ 'Red enchilada sauce|cans (15 oz)':1.65,
+ 'Ricotta|carton (15 oz)':2.82,
+ 'Rotel tomatoes|cans':1.53,
+ 'Rotel, mild|can':1.53,
+ 'Sandwich bread|loaves':1.52,
+ 'Sausage links|packs':2.57,
+ 'Shredded Mexican cheese|cup, plus more for the top':0.96,
+ 'Shredded Mexican-blend cheese|cups':0.96,
+ 'Shredded Monterey Jack|cups':0.99,
+ 'Shredded cheddar cheese|cups':0.96,
+ 'Shredded mozzarella|cups':0.96,
+ 'Shredded part-skim mozzarella|cups':0.96,
+ 'Sliced cheese, American or cheddar|slices':0.16,
+ 'Swiss or Monterey Jack cheese|slices':0.16,
+ 'Tomato paste|can (6 oz)':0.92,
+ 'Tomato paste|cans (6 oz)':0.92,
+ 'Tomato paste|heaping Tbsp':0.09,
+ 'White onion, small|':1.04,
+ 'Yellow onion|':0.81,
+ 'Yellow onion, large|':0.81,
+ 'Yellow onions, large|':0.81
+};
+const PROT={beef:'Ground beef',chicken:'Chicken',other:'No big protein prep'};
+const SECS=['Meat','Produce','Dairy and eggs','Bread and bakery','Pantry','Frozen','Other','Check your pantry'];
+/* ---------- end CONTENT ---------- */
+
+const DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const KEY='bfmp1';
+const blank=()=>({people:7,teens:4,teenX:2,weekBudget:450,week:Array(7).fill(null),bf:[],extra:[],checked:{},prices:{},inc:[{n:'Paycheck',a:0}],bills:[{n:'Rent or mortgage',a:0},{n:'Utilities',a:0},{n:'Car and gas',a:0},{n:'Phones and internet',a:0}]});
+let S=blank();
+try{const raw=localStorage.getItem(KEY);if(raw)S=Object.assign(blank(),JSON.parse(raw))}catch(e){}
+const h=window.claude?.hot;
+if(h?.data?.S)S=Object.assign(blank(),h.data.S);
+h?.snapshot?.(()=>({S}));
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>'$'+(Math.round(n*100)/100).toLocaleString(undefined,{minimumFractionDigits:0,maximumFractionDigits:2});
+const meal=id=>MEALS.find(m=>m.id===id)||BREAKFASTS.find(m=>m.id===id);
+const toast=t=>{const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',1800)};
+const copy=async t=>{try{await navigator.clipboard.writeText(t);toast('Copied')}catch(e){toast('Copy did not work here')}};
+
+const servings=()=>{const t=Math.min(+S.teens||0,+S.people||0);return (+S.people-t)+t*(+S.teenX||1)};
+const scale=()=>servings()/4;
+const price=key=>S.prices[key]??PRICES[key];
+
+function buildList(){
+  const map={};
+  const add=(m)=>m.ing.forEach(g=>{const k=servings()/(m.sv||4);const key=g.n+'|'+g.u;(map[key]??={n:g.n,u:g.u,sec:g.stock?'Check your pantry':(g.sec||'Other'),q:0,from:new Set()});map[key].q+=g.q*k;map[key].from.add(m.n)});
+  S.week.forEach(id=>{const m=id&&meal(id);if(m)add(m)});
+  S.bf.forEach(id=>{const m=meal(id);if(m)add(m)});
+  const items=Object.values(map).map(x=>({...x,q:/lb|cup|tsp|Tbsp/.test(x.u)?Math.round(x.q*4)/4:Math.ceil(x.q-0.01),key:x.n+'|'+x.u,cost:x.q&&price(x.n+'|'+x.u)!=null?price(x.n+'|'+x.u)*x.q:null}));
+  return items;
+}
+const missing=()=>[...S.week.filter(Boolean),...S.bf].map(meal).filter(m=>m&&!m.ing.length&&!m.noauto);
+function totals(){
+  const items=buildList();
+  const est=items.reduce((a,x)=>a+(x.cost||0),0)+S.extra.reduce((a,x)=>a+(+x.p||0),0);
+  return {items,est};
+}
+
+function renderHeader(){
+  $('sPeople').textContent=S.people;
+  $('sMeals').textContent=S.week.filter(Boolean).length+'/7';
+  $('sCost').textContent=money(totals().est);
+}
+function renderWeek(){
+  $('days').innerHTML=DAYS.map((d,i)=>{const m=S.week[i]&&meal(S.week[i]);
+    return `<button class="day" data-day="${i}"><span class="d">${d}</span><span class="m">${m?esc(m.n):'<span style="color:var(--soft)">Tap to pick a dinner</span>'}${m?`<small>${m.fresh||(m.p==='other'?'Easy night':'Uses the '+PROT[m.p].toLowerCase()+' you cooked once')}${m.left?' · leftovers for lunches':''}</small>`:''}</span></button>`}).join('');
+  $('bfast').innerHTML=BREAKFASTS.map(b=>`<label class="item"><input type="checkbox" data-bf="${b.id}" ${S.bf.includes(b.id)?'checked':''}><span class="nm grow">${esc(b.n)}</span></label>`).join('');
+}
+function renderPrep(){
+  const planned=S.week.filter(Boolean).map(meal);
+  if(!planned.length){$('prepOut').innerHTML='<div class="card">Plan a few dinners first and your prep list builds itself here.</div>';return}
+  const k=scale();
+  const groups=['beef','chicken'].map(p=>{const ms=planned.filter(m=>m.p===p&&!m.fresh);if(!ms.length)return'';
+    const lbs=ms.reduce((a,m)=>a+m.ing.filter(g=>g.prep===p).reduce((b,g)=>b+g.q*servings()/(m.sv||4),0),0);
+    const amt=lbs?`<b>${Math.round(lbs*10)/10} lbs</b> (about ${Math.ceil(lbs/5)} five-pound pack${Math.ceil(lbs/5)>1?'s':''})`:'<span class="note">Amount fills in once the recipes are in</span>';
+    return `<div class="card"><h3 style="font-size:20px">Cook the ${PROT[p].toLowerCase()} once</h3><p style="margin:6px 0">${amt}</p><p style="margin:0 0 6px;color:var(--soft);font-size:15px">Then it's ready for:</p>${[...new Set(ms.map(m=>m.n))].map(n=>`<span class="tag">${esc(n)}</span>`).join('')}</div>`}).join('');
+  const extras=[];
+  if(planned.some(m=>m.rice))extras.push('Pre-make the rice so it is ready for the week.');
+  if(S.bf.includes('burritos'))extras.push('Make and freeze the breakfast burritos.');
+  if(S.bf.includes('oats'))extras.push('Set up the overnight oats.');
+  $('prepOut').innerHTML=groups+(extras.length?`<div class="card"><h3 style="font-size:20px">Also on prep day</h3><ul class="prep">${extras.map(x=>`<li>${x}</li>`).join('')}</ul></div>`:'');
+}
+function renderList(){
+  const {items,est}=totals();
+  const miss=missing();
+  let html='';
+  if(miss.length)html+=`<div class="card note">Waiting on recipe amounts for: ${[...new Set(miss.map(m=>m.n))].map(esc).join(', ')}</div>`;
+  SECS.forEach(sec=>{const its=items.filter(x=>x.sec===sec);if(!its.length)return;
+    html+=`<div class="sec"><h3>${sec}</h3>${its.map(x=>{const id='i_'+x.n+'|'+x.u;return `<${editP?'div':'label'} class="item ${S.checked[id]?'done':''}"><input type="checkbox" aria-label="${esc(x.n)}" data-chk="${esc(id)}" ${S.checked[id]?'checked':''}><span class="grow"><span class="nm">${esc(x.n)}</span> <span class="q">${x.q?x.q+' '+esc(x.u):esc(x.u)}</span></span>${editP&&x.q?`<input type="number" class="pin" data-price="${esc(x.key)}" value="${price(x.key)??''}" placeholder="$" min="0" step="0.01" inputmode="decimal" aria-label="Price per ${esc(x.u||'item')} for ${esc(x.n)}">`:`<span class="q">${x.cost!=null?money(x.cost):''}</span>`}</${editP?'div':'label'}>`}).join('')}</div>`});
+  if(S.extra.length)html+=`<div class="sec"><h3>Snacks, lunches and extras</h3>${S.extra.map((x,i)=>{const id='e_'+i+'_'+x.n;return `<div class="item ${S.checked[id]?'done':''}"><input type="checkbox" aria-label="${esc(x.n)}" data-chk="${esc(id)}" ${S.checked[id]?'checked':''}><span class="nm grow">${esc(x.n)}</span><span class="q">${x.p?money(+x.p):''}</span><button class="x" data-delx="${i}" aria-label="Remove ${esc(x.n)}">&times;</button></div>`}).join('')}</div>`;
+  if(!items.length&&!S.extra.length&&!miss.length)html+='<div class="card">Plan your dinners and your list shows up here.</div>';
+  $('listOut').innerHTML=html;
+  const b=+S.weekBudget||0;
+  $('lTotal').textContent=money(est);
+  const pr=items.filter(x=>x.q),pc=pr.filter(x=>x.cost!=null).length;
+  $('lPriced').textContent=pr.length?`Prices on ${pc} of ${pr.length} items. ${pc<pr.length?'Tap Edit prices to add yours from your store.':''}`:'';
+  $('editP').textContent=editP?'Done editing prices':'Edit prices';
+  $('lBudget').textContent=b?'Budget '+money(b):'';
+  $('lLeft').textContent=b?(est<=b?money(b-est)+' under budget':money(est-b)+' over budget'):'Set a weekly budget in Family';
+  $('lBar').classList.toggle('over',b&&est>b);
+  $('lBar').firstElementChild.style.width=(b?Math.min(100,est/b*100):0)+'%';
+}
+function lines(arr,kind){return arr.map((x,i)=>`<div class="card row"><input type="text" value="${esc(x.n)}" data-ln="${kind}" data-i="${i}" class="grow" aria-label="Name" style="margin:0"><input type="number" value="${x.a||''}" placeholder="$" data-la="${kind}" data-i="${i}" min="0" step="0.01" inputmode="decimal" aria-label="Amount" style="width:110px;margin:0"><button class="x" data-dl="${kind}" data-i="${i}" aria-label="Remove">&times;</button></div>`).join('')}
+function renderBudget(){
+  $('incOut').innerHTML=lines(S.inc,'inc');$('billOut').innerHTML=lines(S.bills,'bill');
+  calcBudget();
+}
+function calcBudget(){
+  const inc=S.inc.reduce((a,x)=>a+(+x.a||0),0),bills=S.bills.reduce((a,x)=>a+(+x.a||0),0),groc=(+S.weekBudget||0)*4.33;
+  const left=inc-bills-groc;
+  $('bGroc').textContent=money(groc);
+  $('bLeft').textContent=(left<0?'-':'')+money(Math.abs(left));
+  $('bLeft').style.color=left<0?'var(--over)':'';
+  $('bLine').textContent=`${money(inc)} in, ${money(bills+groc)} out`;
+  $('bBar').classList.toggle('over',left<0);
+  $('bBar').firstElementChild.style.width=(inc?Math.min(100,(bills+groc)/inc*100):0)+'%';
+}
+function renderSetup(){
+  ['people','teens','teenX','weekBudget'].forEach(k=>{if(document.activeElement!==$(k))$(k).value=S[k]});
+  $('scaleLine').textContent=`Your family eats like ${Math.round(servings()*10)/10} people. A 4-serving recipe scales x${Math.round(scale()*100)/100}.`;
+  0&&($('allMeals').innerHTML=[...MEALS,...BREAKFASTS].map(m=>`<div class="card"><b>${esc(m.n)}</b>${m.p?` <span class="tag">${m.p==='other'?'Easy night':PROT[m.p]}</span>`:' <span class="tag">Breakfast</span>'}${m.side?`<div style="font-size:15px;margin-top:4px">${esc(m.side)}</div>`:''}<div style="font-size:14px;margin-top:4px" class="${m.ing.length?'':'note'}">${m.ing.length?m.ing.length+' ingredients, serves '+(m.sv||4)+' as written':'Recipe coming'}</div>${m.steps?`<details style="margin-top:6px"><summary style="min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600">How to make it</summary><ol style="margin:0;padding-inline-start:20px">${m.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ol></details>`:''}</div>`).join(''));
+}
+let rF='week';
+const FILT=[['week','This week'],['dinner','Dinners'],['breakfast','Breakfasts']];
+const amt=(g,m)=>{if(!g.q)return esc(g.u);const k=servings()/(m.sv||4),q=g.q*k;const r=/lb|cup|tsp|Tbsp/.test(g.u)?Math.round(q*4)/4:Math.ceil(q-0.01);return r+' '+esc(g.u)};
+function renderRecipes(){
+  $('rFilter').innerHTML=FILT.map(([k,l])=>`<button data-rf="${k}" aria-pressed="${rF===k}">${l}</button>`).join('');
+  const wk=new Set([...S.week.filter(Boolean),...S.bf]);
+  let list=rF==='week'?[...MEALS,...BREAKFASTS].filter(m=>wk.has(m.id)):rF==='dinner'?MEALS:BREAKFASTS;
+  $('rOut').innerHTML=list.length?list.map(m=>`<details class="card rec" id="r-${m.id}"><summary><b>${esc(m.n)}</b></summary>${m.side?`<p style="margin:4px 0 0;color:var(--soft);font-size:15px">${esc(m.side)}</p>`:''}${m.ing.length?`<h4>What you need</h4><ul>${m.ing.map(g=>`<li>${amt(g,m)} ${esc(g.n)}</li>`).join('')}</ul>`:''}${m.steps?`<h4>How to make it</h4><ol>${m.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:''}</details>`).join(''):'<div class="card">Nothing planned yet. Pick dinners on the Week tab, or tap Dinners or Breakfasts to see them all.</div>';
+}
+function all(){renderHeader();renderWeek();renderPrep();renderList();renderBudget();renderSetup();renderRecipes()}
+
+/* fill week: balance beef and chicken so cook-once works */
+function fillWeek(){
+  const sh=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+  const beef=sh(MEALS.filter(m=>m.p==='beef')),chx=sh(MEALS.filter(m=>m.p==='chicken')),oth=sh(MEALS.filter(m=>m.p==='other'&&!m.noauto));
+  const pick=[beef[0],chx[0],beef[1],chx[1],beef[2],chx[2],oth[0]];
+  S.week=S.week.map((id,i)=>id||null);
+  let j=0;S.week=S.week.map(id=>{if(id)return id;while(j<pick.length&&S.week.includes(pick[j].id))j++;return pick[j++]?.id||null});
+  save();all();toast('Week filled. Swap any day you want.');
+}
+
+/* nav */
+const TABS=[['week','Week','M4 6h16M4 12h16M4 18h10'],['prep','Prep','M6 3v8a3 3 0 0 0 6 0V3M9 3v18M17 3c-2 2-2 6 0 8v10'],['list','List','M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01'],['budget','Budget','M12 3v18M17 7H9.5a3 3 0 0 0 0 6h5a3 3 0 0 1 0 6H6'],['recipes','Recipes','M4 4h11a3 3 0 0 1 3 3v13H7a3 3 0 0 1-3-3zM4 17a3 3 0 0 1 3-3h11'],['setup','Family','M16 11a4 4 0 1 0-8 0M3 21a9 9 0 0 1 18 0']];
+$('navIn').innerHTML=TABS.map(([id,l,d])=>`<button data-tab="${id}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>${l}</button>`).join('');
+function show(id){if(!TABS.some(t=>t[0]===id))id='week';document.querySelectorAll('main section').forEach(s=>s.classList.toggle('on',s.id===id));document.querySelectorAll('nav button').forEach(b=>{if(b.dataset.tab===id)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')})}
+$('navIn').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;location.hash=b.dataset.tab;show(b.dataset.tab);scrollTo(0,0)});
+addEventListener('hashchange',()=>show(location.hash.slice(1)));
+
+/* week picking */
+let curDay=null;
+function openSheet(i){curDay=i;$('shT').textContent='Pick '+DAYS[i]+"'s dinner";
+  const cur=S.week[i]&&meal(S.week[i]);
+  $('shBody').innerHTML=(cur?`<button class="btn wide" data-open="${cur.id}" style="margin-bottom:10px">Open the ${esc(cur.n)} recipe</button>`:'')+['beef','chicken','other'].map(p=>`<h3 style="font-size:16px;margin:12px 0 6px;color:var(--soft)">${PROT[p]}</h3>`+MEALS.filter(m=>m.p===p).map(m=>`<button class="pick" data-pick="${m.id}"><b>${esc(m.n)}</b>${m.side?`<br><small>${esc(m.side)}</small>`:''}</button>`).join('')).join('')+(S.week[i]?`<button class="btn ghost wide" data-pick="" style="margin-top:8px">Clear this day</button>`:'');
+  $('sheet').classList.add('on');$('shX').focus()}
+const closeSheet=()=>{$('sheet').classList.remove('on');curDay=null};
+$('days').addEventListener('click',e=>{const b=e.target.closest('[data-day]');if(b)openSheet(+b.dataset.day)});
+$('shBody').addEventListener('click',e=>{const b=e.target.closest('[data-pick]');if(!b||curDay==null)return;S.week[curDay]=b.dataset.pick||null;save();closeSheet();all()});
+$('shX').addEventListener('click',closeSheet);
+$('shBody').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(!b)return;e.stopPropagation();closeSheet();openRecipe(b.dataset.open)},true);
+function openRecipe(id){rF=MEALS.some(m=>m.id===id)?'dinner':'breakfast';renderRecipes();location.hash='recipes';show('recipes');const d=$('r-'+id);if(d){d.open=true;d.scrollIntoView()}}
+$('rFilter').addEventListener('click',e=>{const b=e.target.closest('[data-rf]');if(!b)return;rF=b.dataset.rf;renderRecipes()});
+$('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
+addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+$('bfast').addEventListener('change',e=>{const id=e.target.dataset.bf;if(!id)return;S.bf=e.target.checked?[...S.bf,id]:S.bf.filter(x=>x!==id);save();all()});
+$('fill').addEventListener('click',fillWeek);
+const openPV=html=>{$('pvBody').innerHTML=html;$('pv').classList.add('on');$('pvPrint').focus()};
+$('pvClose').addEventListener('click',()=>$('pv').classList.remove('on'));
+$('pvPrint').addEventListener('click',()=>{try{window.print()}catch(e){toast('Printing is not available here. Take a screenshot instead.')}});
+$('copyWeek').addEventListener('click',()=>{const bf=S.bf.map(meal).filter(Boolean);openPV(`<div class="pcard"><h2>What's for dinner</h2>${DAYS.map((d,i)=>`<div class="pd"><b>${d}</b><span>${S.week[i]?esc(meal(S.week[i]).n):''}</span></div>`).join('')}${bf.length?`<h3>Breakfasts this week</h3>${bf.map(b=>`<div class="pl">${esc(b.n)}</div>`).join('')}`:''}</div>`)});
+let undo=null;
+$('clearWeek').addEventListener('click',()=>{undo={week:[...S.week],bf:[...S.bf],checked:{...S.checked}};S.week=Array(7).fill(null);S.bf=[];S.checked={};save();all();
+  const t=$('toast');t.innerHTML='Week cleared. <button id="undoBtn" style="background:none;border:0;color:inherit;text-decoration:underline;min-height:32px">Undo</button>';t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',5000);
+  $('undoBtn').onclick=()=>{Object.assign(S,undo);save();all();t.style.display='none'}});
+
+/* list */
+let editP=false;$('lSrc').textContent='Starting prices: '+PRICES_SRC+', updated every season. Costs count what each recipe uses. Your own prices always replace them.';
+$('editP').addEventListener('click',()=>{editP=!editP;renderList()});
+$('listOut').addEventListener('input',e=>{const k=e.target.dataset.price;if(!k)return;const v=parseFloat(e.target.value);if(isNaN(v))delete S.prices[k];else S.prices[k]=v;save();const t=totals();$('lTotal').textContent=money(t.est);renderHeader()});
+$('listOut').addEventListener('change',e=>{if(e.target.dataset.price)renderList()});
+$('listOut').addEventListener('change',e=>{const id=e.target.dataset.chk;if(!id)return;S.checked[id]=e.target.checked;save();renderList()});
+$('listOut').addEventListener('click',e=>{const b=e.target.closest('[data-delx]');if(!b)return;S.extra.splice(+b.dataset.delx,1);save();all()});
+$('addForm').addEventListener('submit',e=>{e.preventDefault();const n=$('addName').value.trim();if(!n)return;S.extra.push({n,p:$('addPrice').value});$('addName').value='';$('addPrice').value='';save();all()});
+$('copyList').addEventListener('click',()=>{const {items,est}=totals();const ex=S.extra.map(x=>({n:x.n,sec:'Snacks, lunches and extras',q:0,u:''}));openPV(`<div class="pcard"><h2>Grocery list</h2><div style="font-size:15px;color:#6c7568">Estimated ${money(est)}${+S.weekBudget?' of a '+money(+S.weekBudget)+' budget':''}</div>${[...SECS,'Snacks, lunches and extras'].map(sec=>{const its=[...items,...ex].filter(x=>x.sec===sec);return its.length?`<h3>${sec}</h3>${its.map(x=>`<div class="pl"><i></i><span>${esc(x.n)}${x.q?` <span style="color:#6c7568">${x.q} ${esc(x.u)}</span>`:(x.u?` <span style="color:#6c7568">${esc(x.u)}</span>`:'')}</span></div>`).join('')}`:''}).join('')}</div>`)});
+$('uncheck').addEventListener('click',()=>{S.checked={};save();renderList()});
+
+/* budget */
+const bInput=e=>{const t=e.target,k=t.dataset.ln||t.dataset.la;if(!k)return;const arr=k==='inc'?S.inc:S.bills;const x=arr[+t.dataset.i];if(!x)return;if(t.dataset.ln)x.n=t.value;else x.a=t.value;save();calcBudget()};
+$('incOut').addEventListener('input',bInput);$('billOut').addEventListener('input',bInput);
+$('budget').addEventListener('click',e=>{const a=e.target.closest('[data-add]'),d=e.target.closest('[data-dl]');
+  if(a){(a.dataset.add==='inc'?S.inc:S.bills).push({n:'',a:0});save();renderBudget()}
+  if(d){(d.dataset.dl==='inc'?S.inc:S.bills).splice(+d.dataset.i,1);save();renderBudget()}});
+
+/* setup */
+['people','teens','teenX','weekBudget'].forEach(k=>$(k).addEventListener('input',()=>{const v=parseFloat($(k).value);if(!isNaN(v)&&v>=0){S[k]=v;save();renderHeader();renderSetup();renderList();renderPrep();calcBudget()}}));
+
+all();show(location.hash.slice(1));
+h?.ready?.(d=>{if(d?.S){S=Object.assign(blank(),d.S);all()}});
+}
+</script>
+</body>
+</html>
