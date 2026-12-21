@@ -160,7 +160,7 @@ nav button[aria-current=page]{color:var(--accent)}
     </form>
     <label class="item" style="border:0;padding:6px 0 0"><input type="checkbox" id="addReg"><span class="grow">Buy every week (saves to your every-week list)</span></label>
   </div>
-  <div class="card" id="freqBox" style="display:none">
+  <div class="card" id="freqBox">
     <h3 style="font-size:18px;margin-bottom:4px">Bought before</h3>
     <p style="margin:0 0 8px;font-size:15px;color:var(--soft)">Everything you've added before, most bought first. Tap to put it back on this week's list.</p>
     <div id="freqOut"></div>
@@ -526,8 +526,8 @@ function renderList(){
   const RG=S.extra.map((x,i)=>[x,i]).filter(([x])=>x.r);
   $('regOut').innerHTML=RG.length?RG.map(([x,i])=>`<div class="item"><input type="checkbox" data-regon="${i}" ${x.off?'':'checked'} aria-label="${esc(x.n)} on this week's list"><input type="text" value="${esc(x.n)}" data-exn="${i}" class="grow" aria-label="Item name" style="margin:0"><input type="number" value="${esc(x.p||'')}" placeholder="$" data-exp="${i}" step="0.01" min="0" inputmode="decimal" aria-label="Price" style="width:80px;margin:0 0 0 6px"><button class="x" data-delreg="${i}" aria-label="Delete ${esc(x.n)} from your every-week list">&times;</button></div>`).join(''):'<p style="margin:0;color:var(--soft);font-size:15px">Nothing saved yet. Add an item below with "Buy every week" checked, or tap Make every week on any item in your list.</p>';
   {const F=Object.entries(S.freq||{}).sort((a,b)=>b[1].c-a[1].c),act=new Set(AX.map(([x])=>x.n.toLowerCase()));
-   $('freqBox').style.display=F.length?'':'none';
-   $('freqOut').innerHTML=F.filter(([k])=>!act.has(k)).slice(0,15).map(([k,f])=>`<button class="fq" data-fq="${esc(k)}"><b>+</b> ${esc(f.n)}${f.p?' '+money(+f.p):''}</button>`).join('')||'<p style="margin:0;font-size:14px;color:var(--soft)">Everything you usually buy is already on this week\'s list.</p>';
+   
+   $('freqOut').innerHTML=F.filter(([k])=>!act.has(k)).slice(0,15).map(([k,f])=>`<button class="fq" data-fq="${esc(k)}"><b>+</b> ${esc(f.n)}${f.p?' '+money(+f.p):''}</button>`).join('')||'<p style="margin:0;font-size:14px;color:var(--soft)">Everything you usually buy is already on this week\'s list.</p>';if(!F.length)$('freqOut').innerHTML='<p style="margin:0;font-size:14px;color:var(--soft)">Nothing yet. Every snack, lunch or extra you add above saves here automatically, so you can add it again with one tap.</p>';
    $('freqAll').innerHTML=F.map(([k,f])=>`<div class="item"><span class="nm grow">${esc(f.n)}<br><small style="color:var(--soft)">Added ${f.c} time${f.c>1?'s':''}${f.p?', last '+money(+f.p):''}</small></span><button class="fq" data-fq="${esc(k)}" ${act.has(k)?'disabled':''}>${act.has(k)?'On list':'Add'}</button><button class="x" data-forget="${esc(k)}" aria-label="Forget ${esc(f.n)}">&times;</button></div>`).join('')}
   $('regCount').textContent=RG.length?`${RG.filter(([x])=>!x.off).length} of ${RG.length} on this week's list`:'';
   if(!items.length&&!AX.length&&!miss.length)html+='<div class="card">Plan your dinners and your list shows up here.</div>';
