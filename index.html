@@ -43,7 +43,7 @@ h2{font-size:24px;margin-bottom:4px}
 .grow{flex:1}
 label.f{display:block;margin-bottom:14px;font-weight:600}
 label.f small{display:block;font-weight:400;color:var(--soft);font-size:14px}
-input[type=number],input[type=text],select{width:100%;min-height:48px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--card);font-size:16px;margin-top:6px}
+input[type=number],input[type=text],select,textarea{width:100%;min-height:48px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--card);font-size:16px;margin-top:6px}
 .btn{min-height:48px;border-radius:99px;border:0;background:var(--accent);color:light-dark(#fff,#1b1f1a);font-weight:700;padding:0 18px}
 .btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
 .btn.wide{width:100%}
@@ -59,6 +59,7 @@ input[type=number],input[type=text],select{width:100%;min-height:48px;border:1px
 .kid{display:inline-flex;align-items:center;gap:4px;background:var(--chip);border-radius:999px;padding:2px 4px 2px 12px;margin:0 6px 6px 0}
 .blew{background:var(--blush);color:var(--ink);border:0}
 .pcard .pj{display:block;font-size:14px;color:#6f8c6a;margin-top:2px}
+textarea{min-height:120px;font-family:inherit;line-height:1.4;resize:vertical}
 .pick{width:100%;text-align:start;min-height:52px;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px 12px;margin-bottom:6px}
 .pick small{color:var(--soft)}
 .sec h3{font-size:18px;margin:16px 0 6px}
@@ -447,7 +448,7 @@ const SECS=['Meat','Produce','Dairy and eggs','Bread and bakery','Pantry','Froze
 
 const DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 const KEY='bfmp1';
-const blank=()=>({people:7,teens:4,teenX:2,weekBudget:450,week:Array(7).fill(null),bf:[],extra:[],checked:{},prices:{},kids:[],jobs:{},spent:[],inc:[{n:'Paycheck',a:0}],bills:[{n:'Rent or mortgage',a:0},{n:'Utilities',a:0},{n:'Car and gas',a:0},{n:'Phones and internet',a:0}]});
+const blank=()=>({people:7,teens:4,teenX:2,weekBudget:450,week:Array(7).fill(null),bf:[],extra:[],checked:{},prices:{},kids:[],jobs:{},spent:[],mine:[],inc:[{n:'Paycheck',a:0}],bills:[{n:'Rent or mortgage',a:0},{n:'Utilities',a:0},{n:'Car and gas',a:0},{n:'Phones and internet',a:0}]});
 let S=blank();
 try{const raw=localStorage.getItem(KEY);if(raw)S=Object.assign(blank(),JSON.parse(raw))}catch(e){}
 const h=window.claude?.hot;
@@ -460,7 +461,10 @@ const remember=(n,p)=>{S.freq=S.freq||{};const k=n.toLowerCase(),f=S.freq[k]||{n
 if(!S.freq||!Object.keys(S.freq).length&&S.extra.length){S.freq={};[...S.extra,...(S.spent||[]).flatMap(w=>w.extra||[])].forEach(x=>x&&x.n&&remember(x.n,x.p))}
 const actX=()=>S.extra.map((x,i)=>[x,i]).filter(([x])=>!x.off);
 const money=n=>'$'+(Math.round(n*100)/100).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
-const meal=id=>MEALS.find(m=>m.id===id)||BREAKFASTS.find(m=>m.id===id);
+const guessSec=l=>/frozen/i.test(l)?'Frozen':/beef|chicken|pork|sausage|bacon|steak|turkey|ham\b|shrimp|fish|salmon|meatball|hot dog/i.test(l)?'Meat':/cheese|milk|butter|egg|cream|yogurt/i.test(l)?'Dairy and eggs':/bread|bun|tortilla|roll|taco shell|bagel|muffin|pita/i.test(l)?'Bread and bakery':/onion|pepper|lettuce|tomato(?!.*(sauce|paste|can))|potato|garlic|carrot|celery|apple|banana|berr|lemon|lime|cilantro|avocado|broccoli|spinach|cucumber|mushroom|zucchini|fruit|salad/i.test(l)?'Produce':'Pantry';
+const myMeal=id=>{const x=(S.mine||[]).find(m=>m.id===id);if(!x)return null;return {id:x.id,n:x.n,p:'other',mine:true,noauto:true,sv:4,fresh:'Your own meal',side:'Your own meal. Amounts are exactly as you typed them.',cost:+x.cost||0,ing:x.lines.map(l=>({n:l,q:0,u:'',sec:guessSec(l)})),steps:x.steps?x.steps.split('\n').map(t=>t.trim()).filter(Boolean):null}};
+const myMeals=()=>(S.mine||[]).map(x=>myMeal(x.id));
+const meal=id=>MEALS.find(m=>m.id===id)||BREAKFASTS.find(m=>m.id===id)||myMeal(id);
 const toast=t=>{const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',1800)};
 const copy=async t=>{try{await navigator.clipboard.writeText(t);toast('Copied')}catch(e){toast('Copy did not work here')}};
 
@@ -479,7 +483,7 @@ function buildList(){
 const missing=()=>[...S.week.filter(Boolean),...S.bf].map(meal).filter(m=>m&&!m.ing.length&&!m.noauto);
 function totals(){
   const items=buildList();
-  const est=items.reduce((a,x)=>a+(x.cost||0),0)+S.extra.filter(x=>!x.off).reduce((a,x)=>a+(+x.p||0),0);
+  const est=items.reduce((a,x)=>a+(x.cost||0),0)+S.week.map(id=>id&&meal(id)).filter(m=>m&&m.mine).reduce((a,m)=>a+m.cost,0)+S.extra.filter(x=>!x.off).reduce((a,x)=>a+(+x.p||0),0);
   return {items,est};
 }
 
@@ -589,8 +593,8 @@ const amt=(g,m)=>{if(!g.q)return esc(g.u);const k=servings()/(m.sv||4),q=g.q*k;c
 function renderRecipes(){
   $('rFilter').innerHTML=FILT.map(([k,l])=>`<button data-rf="${k}" aria-pressed="${rF===k}">${l}</button>`).join('');
   const wk=new Set([...S.week.filter(Boolean),...S.bf]);
-  let list=rF==='week'?[...MEALS,...BREAKFASTS].filter(m=>wk.has(m.id)):rF==='dinner'?MEALS:BREAKFASTS;
-  $('rOut').innerHTML=list.length?list.map(m=>`<details class="card rec" id="r-${m.id}"><summary><b>${esc(m.n)}</b></summary>${m.side?`<p style="margin:4px 0 0;color:var(--soft);font-size:15px">${esc(m.side)}</p>`:''}${m.ing.length?`<h4>What you need</h4><ul>${m.ing.map(g=>`<li>${amt(g,m)} ${esc(g.n)}</li>`).join('')}</ul>`:''}${m.steps?`<h4>How to make it</h4><ol>${m.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:''}</details>`).join(''):'<div class="card">Nothing planned yet. Pick dinners on the Week tab, or tap Dinners or Breakfasts to see them all.</div>';
+  let list=rF==='week'?[...MEALS,...myMeals(),...BREAKFASTS].filter(m=>wk.has(m.id)):rF==='dinner'?[...MEALS,...myMeals()]:BREAKFASTS;
+  $('rOut').innerHTML=list.length?list.map(m=>`<details class="card rec" id="r-${m.id}"><summary><b>${esc(m.n)}</b></summary>${m.side?`<p style="margin:4px 0 0;color:var(--soft);font-size:15px">${esc(m.side)}</p>`:''}${m.ing.length?`<h4>What you need</h4><ul>${m.ing.map(g=>`<li>${m.mine?'':amt(g,m)+' '}${esc(g.n)}</li>`).join('')}</ul>`:''}${m.mine?`<button class="btn ghost wide" data-editmine2="${m.id}" style="margin-top:8px">Edit my meal</button>`:''}${m.steps?`<h4>How to make it</h4><ol>${m.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:''}</details>`).join(''):'<div class="card">Nothing planned yet. Pick dinners on the Week tab, or tap Dinners or Breakfasts to see them all.</div>';
 }
 function all(){renderHeader();renderWeek();renderPrep();renderList();renderBudget();renderSetup();renderRecipes()}
 
@@ -615,16 +619,33 @@ addEventListener('hashchange',()=>show(location.hash.slice(1)));
 let curDay=null;
 function openSheet(i){curDay=i;$('shT').textContent='Pick '+DAYS[i]+"'s dinner";
   const cur=S.week[i]&&meal(S.week[i]);
-  $('shBody').innerHTML=(cur?`<button class="btn wide" data-open="${cur.id}" style="margin-bottom:10px">Open the ${esc(cur.n)} recipe</button>`:'')+['beef','chicken','other'].map(p=>`<h3 style="font-size:16px;margin:12px 0 6px;color:var(--soft)">${PROT[p]}</h3>`+MEALS.filter(m=>m.p===p).map(m=>`<button class="pick" data-pick="${m.id}"><b>${esc(m.n)}</b>${m.side?`<br><small>${esc(m.side)}</small>`:''}</button>`).join('')).join('')+(S.week[i]?`<button class="btn ghost wide" data-pick="" style="margin-top:8px">Clear this day</button>`:'');
+  $('shBody').innerHTML=(cur?`<button class="btn wide" data-open="${cur.id}" style="margin-bottom:10px">Open the ${esc(cur.n)} recipe</button>`:'')+['beef','chicken','other'].map(p=>`<h3 style="font-size:16px;margin:12px 0 6px;color:var(--soft)">${PROT[p]}</h3>`+MEALS.filter(m=>m.p===p).map(m=>`<button class="pick" data-pick="${m.id}"><b>${esc(m.n)}</b>${m.side?`<br><small>${esc(m.side)}</small>`:''}</button>`).join('')).join('')+`<h3 style="font-size:16px;margin:12px 0 6px;color:var(--soft)">My meals</h3>`+myMeals().map(m=>`<div class="row" style="gap:6px;margin-bottom:6px"><button class="pick grow" style="margin:0" data-pick="${m.id}"><b>${esc(m.n)}</b><br><small>${m.ing.length} ingredient${m.ing.length===1?'':'s'}</small></button><button class="btn ghost" data-editmine="${m.id}">Edit</button></div>`).join('')+`<button class="btn wide" data-newmine="1" style="margin-top:4px">+ Add my own meal</button>`+(S.week[i]?`<button class="btn ghost wide" data-pick="" style="margin-top:8px">Clear this day</button>`:'');
   if(cur){const js=jobsFor(cur);$('shBody').insertAdjacentHTML('afterbegin',`<div class="card" style="margin-bottom:12px"><h3 style="font-size:18px;margin:0 0 4px">Who's helping tonight?</h3>${S.kids.length?js.map(j=>`<label class="f" style="margin:8px 0 0">${esc(j)}<select data-job="${esc(j)}"><option value="">Nobody yet</option>${S.kids.map(k=>`<option ${S.jobs[i+'|'+j]===k?'selected':''}>${esc(k)}</option>`).join('')}</select></label>`).join(''):`<p style="margin:0;font-size:15px;color:var(--soft)">Add your kids on the Family tab, then hand out jobs here.</p>`}</div>`)}
   $('sheet').classList.add('on');$('shX').focus()}
 const closeSheet=()=>{$('sheet').classList.remove('on');curDay=null};
 $('days').addEventListener('click',e=>{const b=e.target.closest('[data-day]');if(b)openSheet(+b.dataset.day)});
 $('shBody').addEventListener('click',e=>{const b=e.target.closest('[data-pick]');if(!b||curDay==null)return;S.week[curDay]=b.dataset.pick||null;Object.keys(S.jobs).forEach(k=>{if(k.startsWith(curDay+'|'))delete S.jobs[k]});save();closeSheet();all()});
 $('shX').addEventListener('click',closeSheet);
+let mineDay=null;
+function openMine(id){const x=id?(S.mine||[]).find(m=>m.id===id):null;mineDay=curDay;
+  $('shT').textContent=x?'Edit my meal':'Add my own meal';
+  $('shBody').innerHTML=`<label class="f">Meal name<input type="text" id="mN" value="${x?esc(x.n):''}" placeholder="Like Taco Tuesday"></label>
+  <label class="f">Ingredients, one per line<small>Write the amount you buy for your family, like "2 lb ground beef" or "1 box taco shells."</small><textarea id="mI" placeholder="2 lb ground beef&#10;1 box taco shells&#10;1 bag shredded cheese">${x?esc(x.lines.join('\n')):''}</textarea></label>
+  <label class="f">How to make it (optional)<small>One step per line.</small><textarea id="mS">${x&&x.steps?esc(x.steps):''}</textarea></label>
+  <label class="f">About what it costs (optional)<input type="number" id="mC" min="0" step="0.01" inputmode="decimal" value="${x&&x.cost?esc(x.cost):''}" placeholder="$"></label>
+  <p id="mErr" style="color:var(--over);margin:0 0 8px"></p>
+  <button class="btn wide" id="mSave">Save my meal</button>${x?`<button class="btn ghost wide" id="mDel" style="margin-top:8px">Delete this meal</button>`:''}`;
+  $('sheet').classList.add('on');$('mN').focus();
+  $('mSave').onclick=()=>{const n=$('mN').value.trim();if(!n){$('mErr').textContent='Give your meal a name.';return}
+    const lines=$('mI').value.split('\n').map(t=>t.trim()).filter(Boolean),steps=$('mS').value.trim(),cost=$('mC').value;S.mine=S.mine||[];
+    if(x)Object.assign(x,{n,lines,steps,cost});else{const nid='my_'+Date.now().toString(36);S.mine.push({id:nid,n,lines,steps,cost});if(mineDay!=null)S.week[mineDay]=nid}
+    save();closeSheet();all();toast(x?'Meal updated.':'Saved to My meals.')};
+  if(x)$('mDel').onclick=()=>{S.mine=S.mine.filter(m=>m.id!==x.id);S.week=S.week.map(id=>id===x.id?null:id);save();closeSheet();all();toast('Meal deleted.')}}
+$('shBody').addEventListener('click',e=>{const a=e.target.closest('[data-newmine]'),b=e.target.closest('[data-editmine]');if(a){e.stopPropagation();openMine(null)}else if(b){e.stopPropagation();openMine(b.dataset.editmine)}},true);
 $('shBody').addEventListener('change',e=>{const j=e.target.dataset.job;if(j==null||curDay==null)return;const k=curDay+'|'+j;if(e.target.value)S.jobs[k]=e.target.value;else delete S.jobs[k];save();renderWeek()});
 $('shBody').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(!b)return;e.stopPropagation();closeSheet();openRecipe(b.dataset.open)},true);
-function openRecipe(id){rF=MEALS.some(m=>m.id===id)?'dinner':'breakfast';renderRecipes();location.hash='recipes';show('recipes');const d=$('r-'+id);if(d){d.open=true;d.scrollIntoView()}}
+function openRecipe(id){rF=MEALS.some(m=>m.id===id)||String(id).startsWith('my_')?'dinner':'breakfast';renderRecipes();location.hash='recipes';show('recipes');const d=$('r-'+id);if(d){d.open=true;d.scrollIntoView()}}
+$('rOut').addEventListener('click',e=>{const b=e.target.closest('[data-editmine2]');if(b){curDay=null;openMine(b.dataset.editmine2)}});
 $('rFilter').addEventListener('click',e=>{const b=e.target.closest('[data-rf]');if(!b)return;rF=b.dataset.rf;renderRecipes()});
 $('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
 addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
